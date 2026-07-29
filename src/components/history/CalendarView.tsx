@@ -1,0 +1,124 @@
+import { useState } from 'react'
+import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, format, isSameMonth } from 'date-fns'
+import { Icon } from '../ui/Icon'
+import { Card } from '../ui/Card'
+import { IconBtn } from '../ui/IconBtn'
+import type { DailyLog } from '../../types'
+
+interface Props {
+  logs: DailyLog[]
+  goal: number
+  selectedDate: string | null
+  onSelectDate: (date: string) => void
+}
+
+function statusColor(kcal: number, goal: number): string {
+  const r = kcal / goal
+  if (r < 0.95) return 'var(--success)'
+  if (r < 1.05) return 'var(--warning)'
+  return 'var(--error)'
+}
+
+const DAY_HEADERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+
+export function CalendarView({ logs, goal, selectedDate, onSelectDate }: Props) {
+  const [viewMonth, setViewMonth] = useState(new Date())
+
+  const logMap = new Map(logs.map((l) => [l.date, l]))
+
+  const monthStart = startOfMonth(viewMonth)
+  const monthEnd = endOfMonth(viewMonth)
+  const calStart = startOfWeek(monthStart, { weekStartsOn: 0 })
+  const calEnd = endOfWeek(monthEnd, { weekStartsOn: 0 })
+  const days = eachDayOfInterval({ start: calStart, end: calEnd })
+
+  return (
+    <Card padding={20}>
+      {/* Month navigation */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+        <div style={{ fontSize: 16, fontWeight: 600 }}>{format(viewMonth, 'MMMM yyyy')}</div>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <IconBtn
+            variant="ghost"
+            size={32}
+            onClick={() => setViewMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1))}
+            aria-label="Previous month"
+          >
+            <Icon name="chevL" size={16} />
+          </IconBtn>
+          <IconBtn
+            variant="ghost"
+            size={32}
+            onClick={() => setViewMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1))}
+            aria-label="Next month"
+          >
+            <Icon name="chevR" size={16} />
+          </IconBtn>
+        </div>
+      </div>
+
+      {/* Day headers */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, marginBottom: 4 }}>
+        {DAY_HEADERS.map((d, i) => (
+          <div key={i} style={{ textAlign: 'center', fontSize: 11, fontWeight: 600, color: 'var(--text-3)', padding: '4px 0', letterSpacing: '0.04em' }}>
+            {d}
+          </div>
+        ))}
+      </div>
+
+      {/* Grid */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
+        {days.map((day) => {
+          const dateStr = format(day, 'yyyy-MM-dd')
+          const log = logMap.get(dateStr)
+          const inMonth = isSameMonth(day, viewMonth)
+          const isSelected = selectedDate === dateStr
+          const color = log ? statusColor(log.total, goal) : null
+
+          return (
+            <button
+              key={dateStr}
+              type="button"
+              onClick={() => log && onSelectDate(dateStr)}
+              disabled={!log || !inMonth}
+              aria-label={`${format(day, 'MMMM d')}: ${log ? `${log.total} kcal` : 'no entry'}`}
+              aria-pressed={isSelected}
+              className={log && inMonth ? 'press' : ''}
+              style={{
+                aspectRatio: '1',
+                minHeight: 44,
+                borderRadius: 10,
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3,
+                background: isSelected ? 'var(--primary)' : log && inMonth ? 'var(--subtle-bg)' : 'transparent',
+                color: isSelected ? 'var(--text-on-primary)' : !inMonth ? 'var(--text-3)' : 'var(--text)',
+                border: isSelected ? 'none' : (log && inMonth) ? '1px solid var(--border-2)' : 'none',
+                cursor: (log && inMonth) ? 'pointer' : 'default',
+                transition: 'all 0.15s',
+                opacity: !inMonth ? 0.3 : 1,
+              }}
+            >
+              <div className="tnum" style={{ fontSize: 13, fontWeight: 600 }}>{format(day, 'd')}</div>
+              {log && inMonth && (
+                <div style={{ width: 6, height: 6, borderRadius: 3, background: isSelected ? '#fff' : (color ?? 'var(--text-3)') }} />
+              )}
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Legend */}
+      <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border-2)', display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap', fontSize: 12 }}>
+        {[
+          { c: 'var(--success)', l: 'Under goal' },
+          { c: 'var(--warning)', l: 'Near goal' },
+          { c: 'var(--error)', l: 'Over goal' },
+        ].map((x) => (
+          <div key={x.l} style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-2)' }}>
+            <div style={{ width: 8, height: 8, borderRadius: 4, background: x.c }} />
+            {x.l}
+          </div>
+        ))}
+      </div>
+    </Card>
+  )
+}

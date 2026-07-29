@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#2E7D32" />
+    <meta name="description" content="Your personal calorie companion" />
+    <title>KcalTrack</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      var stored = localStorage.getItem('kt_theme');
+      var theme = stored || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+
+      window.__getTheme = function () { return document.documentElement.getAttribute('data-theme') || 'light'; };
+
+      window.__setTheme = function (next) {
+        document.documentElement.classList.add('theme-transition');
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('kt_theme', next);
+        window.dispatchEvent(new CustomEvent('themechange', { detail: next }));
+        setTimeout(function () { document.documentElement.classList.remove('theme-transition'); }, 450);
+      };
+
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
+        if (!localStorage.getItem('kt_theme')) {
+          window.__setTheme(e.matches ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
