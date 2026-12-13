@@ -13,7 +13,7 @@ import { useProfileStore } from '../store/profileStore'
 import { useAllLogs } from '../hooks/useAllLogs'
 import { useViewport } from '../hooks/useViewport'
 import { useTodayKey } from '../hooks/useTodayKey'
-import { toDateKey } from '../utils/dateHelpers'
+import { useBackfillMinDate } from '../hooks/useBackfillMinDate'
 
 type ViewMode = 'calendar' | 'list'
 
@@ -33,7 +33,7 @@ export function HistoryPage() {
   const { isMobile, isDesktop } = useViewport()
   const navigate = useNavigate()
   const today = useTodayKey()
-  const minDate = profile ? toDateKey(profile.createdAt) : today
+  const minDate = useBackfillMinDate()
 
   const [view, setView] = useState<ViewMode>('calendar')
   const [selectedDate, setSelectedDate] = useState<string | null>(null)

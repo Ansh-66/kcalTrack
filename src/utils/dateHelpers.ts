@@ -1,6 +1,7 @@
-import { format, parseISO, isToday, isYesterday, isValid } from 'date-fns'
+import { format, parseISO, isToday, isYesterday, isValid, subDays } from 'date-fns'
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/
+const NO_DATA_LOOKBACK_DAYS = 365
 
 // Local-timezone key: an entry at 00:30 IST belongs to that IST day, not the previous UTC day
 export function toDateKey(date: Date): string {
@@ -11,13 +12,29 @@ export function todayKey(): string {
   return toDateKey(new Date())
 }
 
-// A loggable date is a real calendar day between account creation and today (inclusive)
-export function isValidLogDate(key: string, createdAt: Date): boolean {
+function isDateKey(key: string): boolean {
   if (!DATE_KEY_RE.test(key)) return false
   const parsed = parseISO(key)
   // Round-trip rejects overflow dates such as 2026-02-30
-  if (!isValid(parsed) || toDateKey(parsed) !== key) return false
-  return key >= toDateKey(createdAt) && key <= todayKey()
+  return isValid(parsed) && toDateKey(parsed) === key
+}
+
+// createdAt can be missing or later than real data (profile recreated, fallback to "now"),
+// so the earliest existing log or weigh-in also counts. No data at all → one year back.
+export function backfillMinDate(
+  createdAt: Date | null | undefined,
+  logDates: string[],
+  weightDates: string[]
+): string {
+  const candidates = [...logDates, ...weightDates].filter(isDateKey)
+  if (createdAt && isValid(createdAt)) candidates.push(toDateKey(createdAt))
+  if (candidates.length === 0) return toDateKey(subDays(new Date(), NO_DATA_LOOKBACK_DAYS))
+  return candidates.reduce((min, d) => (d < min ? d : min))
+}
+
+// A loggable date is a real calendar day between minDate and today (inclusive)
+export function isValidLogDate(key: string, minDate: string): boolean {
+  return isDateKey(key) && key >= minDate && key <= todayKey()
 }
 
 export function formatDateDisplay(dateStr: string): string {

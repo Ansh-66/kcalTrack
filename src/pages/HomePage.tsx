@@ -25,7 +25,9 @@ import { useWeightLog } from '../hooks/useWeightLog'
 import { useAdaptiveGoal } from '../hooks/useAdaptiveGoal'
 import { useViewport } from '../hooks/useViewport'
 import { useTodayKey } from '../hooks/useTodayKey'
-import { isValidLogDate, toDateKey } from '../utils/dateHelpers'
+import { useBackfillMinDate } from '../hooks/useBackfillMinDate'
+import { useLogStore } from '../store/logStore'
+import { isValidLogDate } from '../utils/dateHelpers'
 import { bmrFor, goalFor, itemsForMeal } from '../utils/dailyLog'
 import { MEAL_KEYS, type MealKey } from '../types'
 import type { FoodResult, LogItem } from '../types'
@@ -43,10 +45,11 @@ export function HomePage() {
   const today = useTodayKey()
   const [searchParams, setSearchParams] = useSearchParams()
   const dateParam = searchParams.get('date')
-  const paramValid = dateParam !== null && profile !== null && isValidLogDate(dateParam, profile.createdAt)
+  const minDate = useBackfillMinDate()
+  const allLoaded = useLogStore((s) => s.allLoaded)
+  const paramValid = dateParam !== null && isValidLogDate(dateParam, minDate)
   const date = paramValid ? dateParam : today
   const isToday = date === today
-  const minDate = profile ? toDateKey(profile.createdAt) : today
   const { log, addItem, removeItem } = useDailyLog(date)
   const { log: logWeight } = useWeightLog()
   const { suggestion, apply: applyAdaptiveGoal } = useAdaptiveGoal()
@@ -69,12 +72,13 @@ export function HomePage() {
   const goalDeficit = goal - consumed
   const firstName = profile?.name ?? user?.displayName?.split(' ')[0] ?? 'there'
 
-  // Future, pre-signup or malformed ?date= values fall back to today
+  // Future, too-early or malformed ?date= values fall back to today. Wait for all logs:
+  // the lower bound can move earlier once older documents arrive.
   useEffect(() => {
-    if (dateParam !== null && profile && !isValidLogDate(dateParam, profile.createdAt)) {
+    if (allLoaded && dateParam !== null && !isValidLogDate(dateParam, minDate)) {
       setSearchParams({}, { replace: true })
     }
-  }, [dateParam, profile, setSearchParams])
+  }, [allLoaded, dateParam, minDate, setSearchParams])
 
   const goToDate = useCallback((next: string) => {
     setSearchParams(next === today ? {} : { date: next }, { replace: true })

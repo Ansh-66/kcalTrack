@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { isValidLogDate, toDateKey, todayKey } from './dateHelpers'
+import { backfillMinDate, isValidLogDate, toDateKey, todayKey } from './dateHelpers'
 
 describe('toDateKey', () => {
   it('test_toDateKey_just_after_ist_midnight_returns_local_day', () => {
@@ -14,7 +14,7 @@ describe('toDateKey', () => {
 })
 
 describe('todayKey / isValidLogDate', () => {
-  const createdAt = new Date('2026-11-01T10:00:00+05:30')
+  const minDate = '2026-11-01'
 
   beforeEach(() => {
     vi.useFakeTimers()
@@ -30,29 +30,79 @@ describe('todayKey / isValidLogDate', () => {
   })
 
   it('test_isValidLogDate_today_returns_true', () => {
-    expect(isValidLogDate('2026-12-13', createdAt)).toBe(true)
+    expect(isValidLogDate('2026-12-13', minDate)).toBe(true)
   })
 
-  it('test_isValidLogDate_createdAt_day_returns_true', () => {
-    expect(isValidLogDate('2026-11-01', createdAt)).toBe(true)
+  it('test_isValidLogDate_min_day_returns_true', () => {
+    expect(isValidLogDate('2026-11-01', minDate)).toBe(true)
   })
 
   it('test_isValidLogDate_past_day_in_range_returns_true', () => {
-    expect(isValidLogDate('2026-12-08', createdAt)).toBe(true)
+    expect(isValidLogDate('2026-12-08', minDate)).toBe(true)
   })
 
   it('test_isValidLogDate_future_returns_false', () => {
-    expect(isValidLogDate('2026-12-14', createdAt)).toBe(false)
+    expect(isValidLogDate('2026-12-14', minDate)).toBe(false)
   })
 
-  it('test_isValidLogDate_before_createdAt_returns_false', () => {
-    expect(isValidLogDate('2026-10-31', createdAt)).toBe(false)
+  it('test_isValidLogDate_before_min_returns_false', () => {
+    expect(isValidLogDate('2026-10-31', minDate)).toBe(false)
   })
 
   it.each(['', 'garbage', '2026-13-01', '2026-02-30', '2026-12-8', '2026/12/08', '20261208'])(
     'test_isValidLogDate_malformed_%s_returns_false',
     (key) => {
-      expect(isValidLogDate(key, createdAt)).toBe(false)
+      expect(isValidLogDate(key, minDate)).toBe(false)
     }
   )
+})
+
+describe('backfillMinDate', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-13T09:00:00+05:30'))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('test_backfillMinDate_missing_createdAt_uses_earliest_log', () => {
+    expect(backfillMinDate(undefined, ['2026-12-01', '2026-11-20'], [])).toBe('2026-11-20')
+  })
+
+  it('test_backfillMinDate_null_createdAt_uses_earliest_weight', () => {
+    expect(backfillMinDate(null, [], ['2026-10-05', '2026-12-01'])).toBe('2026-10-05')
+  })
+
+  it('test_backfillMinDate_invalid_createdAt_is_ignored', () => {
+    expect(backfillMinDate(new Date('nope'), ['2026-11-20'], [])).toBe('2026-11-20')
+  })
+
+  it('test_backfillMinDate_createdAt_later_than_earliest_log_uses_log', () => {
+    const createdAt = new Date('2026-12-10T10:00:00+05:30') // e.g. profile fell back to "now"
+    expect(backfillMinDate(createdAt, ['2026-11-15', '2026-12-11'], ['2026-11-18'])).toBe('2026-11-15')
+  })
+
+  it('test_backfillMinDate_weight_earlier_than_logs_uses_weight', () => {
+    const createdAt = new Date('2026-11-10T10:00:00+05:30')
+    expect(backfillMinDate(createdAt, ['2026-11-12'], ['2026-11-02'])).toBe('2026-11-02')
+  })
+
+  it('test_backfillMinDate_createdAt_earliest_uses_createdAt', () => {
+    const createdAt = new Date('2026-10-01T10:00:00+05:30')
+    expect(backfillMinDate(createdAt, ['2026-11-12'], ['2026-11-02'])).toBe('2026-10-01')
+  })
+
+  it('test_backfillMinDate_no_data_returns_365_days_back', () => {
+    expect(backfillMinDate(undefined, [], [])).toBe('2025-12-13')
+  })
+
+  it('test_backfillMinDate_malformed_keys_ignored', () => {
+    expect(backfillMinDate(undefined, ['garbage', '2026-02-30', '2026-11-20'], [''])).toBe('2026-11-20')
+  })
+
+  it('test_backfillMinDate_only_malformed_keys_returns_365_days_back', () => {
+    expect(backfillMinDate(undefined, ['garbage'], [])).toBe('2025-12-13')
+  })
 })
