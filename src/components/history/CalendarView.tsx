@@ -25,6 +25,10 @@ function statusColor(kcal: number, goal: number): string {
 
 const DAY_HEADERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
+// Shared by unlogged-day dots and the legend so they can't drift apart
+const NOT_LOGGED_COLOR = 'var(--text-3)'
+const MUTED_TEXT_COLOR = 'var(--text-3)'
+
 export function CalendarView({ logs, goal, selectedDate, onSelectDate, minDate, maxDate, onOpenEmpty }: Props) {
   const [viewMonth, setViewMonth] = useState(new Date())
 
@@ -80,7 +84,8 @@ export function CalendarView({ logs, goal, selectedDate, onSelectDate, minDate, 
           // Unlogged days inside the loggable range stay tappable so they can be backfilled
           const inRange = dateStr >= minDate && dateStr <= maxDate
           const tappable = inMonth && (!!log || inRange)
-          const color = log ? statusColor(log.total, goalFor(log, goal)) : 'var(--text-3)'
+          const color = log ? statusColor(log.total, goalFor(log, goal)) : NOT_LOGGED_COLOR
+          const isFuture = dateStr > maxDate
 
           function handleClick() {
             if (log) onSelectDate(dateStr)
@@ -102,7 +107,7 @@ export function CalendarView({ logs, goal, selectedDate, onSelectDate, minDate, 
                 borderRadius: 10,
                 display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3,
                 background: isSelected ? 'var(--primary)' : tappable ? 'var(--subtle-bg)' : 'transparent',
-                color: isSelected ? 'var(--text-on-primary)' : !inMonth ? 'var(--text-3)' : 'var(--text)',
+                color: isSelected ? 'var(--text-on-primary)' : !inMonth || isFuture ? MUTED_TEXT_COLOR : 'var(--text)',
                 border: isSelected ? 'none' : tappable ? '1px solid var(--border-2)' : 'none',
                 cursor: tappable ? 'pointer' : 'default',
                 transition: 'all 0.15s',
@@ -124,6 +129,7 @@ export function CalendarView({ logs, goal, selectedDate, onSelectDate, minDate, 
           { c: 'var(--success)', l: 'Under goal' },
           { c: 'var(--warning)', l: 'Near goal' },
           { c: 'var(--error)', l: 'Over goal' },
+          { c: NOT_LOGGED_COLOR, l: 'Not logged' },
         ].map((x) => (
           <div key={x.l} style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-2)' }}>
             <div style={{ width: 8, height: 8, borderRadius: 4, background: x.c }} />
