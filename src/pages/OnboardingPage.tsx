@@ -399,7 +399,7 @@ export function OnboardingPage() {
   }
 
   return (
-    <div className="page-in" style={{ minHeight: '100dvh', background: 'var(--bg)', display: 'flex', flexDirection: 'column' }}>
+    <div className="page-in full-height" style={{ background: 'var(--bg)', display: 'flex', flexDirection: 'column' }}>
       {/* Header */}
       <header style={{
         padding: '20px 24px', display: 'flex', alignItems: 'center', gap: 12,
@@ -473,7 +473,7 @@ export function OnboardingPage() {
       <div style={{
         position: 'sticky', bottom: 0, background: 'var(--surface)',
         borderTop: '1px solid var(--border-2)',
-        padding: '16px 24px',
+        padding: '16px 24px calc(16px + env(safe-area-inset-bottom, 0px))',
         display: 'flex', justifyContent: 'space-between', gap: 12,
         flexShrink: 0,
       }}>

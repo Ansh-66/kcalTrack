@@ -18,7 +18,7 @@ const VARIANT_STYLE: Record<string, CSSProperties> = {
   secondary: { background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)' },
   ghost:     { background: 'transparent', color: 'var(--primary)' },
   danger:    { background: 'var(--error)', color: '#fff' },
-  accent:    { background: 'var(--accent)', color: '#fff' },
+  accent:    { background: 'var(--accent)', color: 'var(--text-on-primary)' },
   white:     { background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-sm)' },
 }
 

@@ -67,6 +67,7 @@ export function Sheet({ open, onClose, title, children, maxWidth = 560 }: SheetP
           position: 'absolute', inset: 0,
           background: 'rgba(0,0,0,0.4)',
           backdropFilter: 'blur(3px)',
+          WebkitBackdropFilter: 'blur(3px)',
           opacity: visible ? 1 : 0,
           transition: 'opacity 0.22s ease',
         }}

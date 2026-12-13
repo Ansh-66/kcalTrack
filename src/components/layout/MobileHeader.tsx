@@ -11,13 +11,14 @@ export function MobileHeader({ title, subtitle, right }: MobileHeaderProps) {
     <header
       style={{
         position: 'sticky', top: 0, zIndex: 30,
-        background: 'rgba(249,251,249,0.85)',
+        background: 'var(--sticky-bg)',
         backdropFilter: 'blur(12px)',
         WebkitBackdropFilter: 'blur(12px)',
         borderBottom: '1px solid var(--border-2)',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '0 20px',
-        height: 56,
+        paddingTop: 'env(safe-area-inset-top, 0px)',
+        height: 'calc(56px + env(safe-area-inset-top, 0px))',
         flexShrink: 0,
       }}
     >

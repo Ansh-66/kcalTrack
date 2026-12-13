@@ -1,5 +1,11 @@
 import { useViewport } from '../../hooks/useViewport'
 
+// The bar is inverted (var(--text) background), so its accents mix towards var(--bg) to stay
+// readable in both themes
+const DIVIDER = 'color-mix(in oklab, var(--bg) 15%, transparent)'
+const POSITIVE = 'color-mix(in oklab, var(--success) 50%, var(--bg))'
+const NEGATIVE = 'color-mix(in oklab, var(--error) 50%, var(--bg))'
+
 interface Props {
   total: number
   bmrDeficit: number
@@ -14,7 +20,8 @@ export function DailySummaryBar({ total, bmrDeficit, goalDeficit }: Props) {
   return (
     <div style={{
       position: 'fixed',
-      bottom: isMobile ? 72 : 16,
+      // Clear the BottomNav (which grows by the home-indicator inset) on mobile
+      bottom: `calc(${isMobile ? 72 : 16}px + env(safe-area-inset-bottom, 0px))`,
       left: 0, right: 0,
       display: 'flex', justifyContent: 'center',
       padding: '0 16px',
@@ -31,9 +38,9 @@ export function DailySummaryBar({ total, bmrDeficit, goalDeficit }: Props) {
         maxWidth: '100%', overflow: 'hidden',
       }}>
         <StatItem label="Total" value={total} />
-        <div style={{ width: 1, height: 28, background: 'rgba(255,255,255,0.15)' }} aria-hidden="true" />
+        <div style={{ width: 1, height: 28, background: DIVIDER }} aria-hidden="true" />
         <DeficitItem label="Vs BMR" deficit={bmrDeficit} />
-        <div style={{ width: 1, height: 28, background: 'rgba(255,255,255,0.15)' }} aria-hidden="true" />
+        <div style={{ width: 1, height: 28, background: DIVIDER }} aria-hidden="true" />
         <DeficitItem label="Vs Goal" deficit={goalDeficit} />
       </div>
     </div>
@@ -59,7 +66,7 @@ function DeficitItem({ label, deficit }: { label: string; deficit: number }) {
       <div style={{ opacity: 0.6, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: 10, fontWeight: 600 }}>
         {label}
       </div>
-      <div className="tnum" style={{ fontSize: 16, fontWeight: 600, color: deficit > 0 ? '#86EFAC' : '#FCA5A5' }}>
+      <div className="tnum" style={{ fontSize: 16, fontWeight: 600, color: deficit > 0 ? POSITIVE : NEGATIVE }}>
         {deficit > 0 ? '−' : '+'}{Math.abs(Math.round(deficit)).toLocaleString()}
       </div>
     </div>

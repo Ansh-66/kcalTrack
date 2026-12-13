@@ -2,6 +2,7 @@ import { format, parseISO, isToday, isYesterday, isValid, subDays, startOfMonth 
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/
 const NO_DATA_LOOKBACK_DAYS = 365
+const PRE_SIGNUP_BACKFILL_DAYS = 30
 
 // Local-timezone key: an entry at 00:30 IST belongs to that IST day, not the previous UTC day
 export function toDateKey(date: Date): string {
@@ -19,15 +20,18 @@ function isDateKey(key: string): boolean {
   return isValid(parsed) && toDateKey(parsed) === key
 }
 
-// createdAt can be missing or later than real data (profile recreated, fallback to "now"),
-// so the earliest existing log or weigh-in also counts. No data at all → one year back.
+// New users may want to record the days just before signing up, so the bound reaches 30 days
+// before createdAt. createdAt can be missing or later than real data (profile recreated,
+// fallback to "now"), so the earliest log or weigh-in also counts. Nothing at all → one year back.
 export function backfillMinDate(
   createdAt: Date | null | undefined,
   logDates: string[],
   weightDates: string[]
 ): string {
   const candidates = [...logDates, ...weightDates].filter(isDateKey)
-  if (createdAt && isValid(createdAt)) candidates.push(toDateKey(createdAt))
+  if (createdAt && isValid(createdAt)) {
+    candidates.push(toDateKey(subDays(createdAt, PRE_SIGNUP_BACKFILL_DAYS)))
+  }
   if (candidates.length === 0) return toDateKey(subDays(new Date(), NO_DATA_LOOKBACK_DAYS))
   return candidates.reduce((min, d) => (d < min ? d : min))
 }
