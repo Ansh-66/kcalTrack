@@ -1,6 +1,7 @@
 import { format, parseISO } from 'date-fns'
 import { Card } from '../ui/Card'
 import { Badge } from '../ui/Badge'
+import { goalFor } from '../../utils/dailyLog'
 import type { DailyLog } from '../../types'
 
 interface Props {
@@ -32,9 +33,10 @@ export function ListView({ logs, goal, selectedDate, onSelectDate }: Props) {
     <Card padding={0}>
       <div style={{ maxHeight: 560, overflowY: 'auto' }}>
         {sorted.map((log, i) => {
-          const s = getStatus(log.total, goal)
+          const dayGoal = goalFor(log, goal)
+          const s = getStatus(log.total, dayGoal)
           const isSelected = selectedDate === log.date
-          const deficit = goal - log.total
+          const deficit = dayGoal - log.total
           const date = parseISO(log.date)
 
           return (
@@ -73,7 +75,7 @@ export function ListView({ logs, goal, selectedDate, onSelectDate }: Props) {
                   <Badge color={s.color}>{s.label}</Badge>
                 </div>
                 <div style={{ marginTop: 6, position: 'relative', height: 4, background: 'var(--border-2)', borderRadius: 2, overflow: 'hidden' }}>
-                  <div style={{ width: `${Math.min(100, (log.total / goal) * 100)}%`, height: '100%', background: s.color, borderRadius: 2 }} />
+                  <div style={{ width: `${Math.min(100, (log.total / dayGoal) * 100)}%`, height: '100%', background: s.color, borderRadius: 2 }} />
                 </div>
               </div>
 

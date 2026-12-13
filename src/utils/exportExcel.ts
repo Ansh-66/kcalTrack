@@ -2,6 +2,7 @@ import ExcelJS from 'exceljs'
 import { saveAs } from 'file-saver'
 import type { DailyLog, WeightLog, UserProfile, MealKey } from '../types'
 import { todayKey } from './dateHelpers'
+import { bmrDeficitFor, goalDeficitFor } from './dailyLog'
 
 export async function exportToExcel(
   logs: DailyLog[],
@@ -34,6 +35,9 @@ export async function exportToExcel(
     cell.border = { bottom: { style: 'medium', color: { argb: 'FF1B5E20' } } }
   })
 
+  const deficitBMR = (l: DailyLog) => bmrDeficitFor(l, profile.bmrKcal)
+  const deficitMax = (l: DailyLog) => goalDeficitFor(l, profile.dailyGoalKcal)
+
   logs.forEach((log, i) => {
     const row = sheet1.addRow({
       date: log.date,
@@ -44,8 +48,8 @@ export async function exportToExcel(
       dinner: log.dinner,
       others: log.others,
       total: log.total,
-      deficitBMR: log.deficitBMR,
-      deficitMax: log.deficitMax,
+      deficitBMR: deficitBMR(log),
+      deficitMax: deficitMax(log),
     })
 
     const bgColor = i % 2 === 0 ? 'FFF1F8E9' : 'FFFFFFFF'
@@ -61,8 +65,8 @@ export async function exportToExcel(
     })
   })
 
-  const totalDeficit = logs.reduce((s, l) => s + l.deficitMax, 0)
-  const totalDeficitBMR = logs.reduce((s, l) => s + l.deficitBMR, 0)
+  const totalDeficit = logs.reduce((s, l) => s + deficitMax(l), 0)
+  const totalDeficitBMR = logs.reduce((s, l) => s + deficitBMR(l), 0)
   const targetDeficit = (profile.currentWeightKg - profile.targetWeightKg) * 7700
 
   const summaryData: (string | number)[][] = [
@@ -83,7 +87,8 @@ export async function exportToExcel(
   })
 
   const categories: MealKey[] = ['coffee', 'breakfast', 'lunch', 'snacks', 'dinner', 'others']
-  const validLogs = logs.filter((l) => l.total > 0)
+  // A document means the day was logged, even at 0 kcal; unlogged days have no document
+  const validLogs = logs
   const avgRow = sheet1.getRow(10)
   avgRow.getCell(12).value = 'Averages'
   categories.forEach((cat, i) => {

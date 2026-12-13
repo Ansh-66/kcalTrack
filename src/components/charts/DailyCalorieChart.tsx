@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import type { DailyLog } from '../../types'
+import { goalFor } from '../../utils/dailyLog'
 import { useGrow } from '../../hooks/useGrow'
 
 interface Props {
@@ -39,7 +40,7 @@ export function DailyCalorieChart({ logs, goal, days = 30 }: Props) {
   const data = sorted.map((l) => ({
     x: format(parseISO(l.date), 'd MMM'),
     v: l.total,
-    over: l.total > goal,
+    over: l.total > goalFor(l, goal),
   }))
 
   const n = data.length

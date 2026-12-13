@@ -3,6 +3,7 @@ import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, fo
 import { Icon } from '../ui/Icon'
 import { Card } from '../ui/Card'
 import { IconBtn } from '../ui/IconBtn'
+import { goalFor } from '../../utils/dailyLog'
 import type { DailyLog } from '../../types'
 
 interface Props {
@@ -79,7 +80,7 @@ export function CalendarView({ logs, goal, selectedDate, onSelectDate, minDate, 
           // Unlogged days inside the loggable range stay tappable so they can be backfilled
           const inRange = dateStr >= minDate && dateStr <= maxDate
           const tappable = inMonth && (!!log || inRange)
-          const color = log ? statusColor(log.total, goal) : 'var(--text-3)'
+          const color = log ? statusColor(log.total, goalFor(log, goal)) : 'var(--text-3)'
 
           function handleClick() {
             if (log) onSelectDate(dateStr)

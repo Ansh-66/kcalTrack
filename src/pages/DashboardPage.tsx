@@ -14,22 +14,24 @@ import { useLogStore } from '../store/logStore'
 import { useViewport } from '../hooks/useViewport'
 import { useAllLogs } from '../hooks/useAllLogs'
 import { todayKey } from '../utils/dateHelpers'
+import { bmrDeficitFor } from '../utils/dailyLog'
 import { kcalToKg } from '../utils/deficit'
 
 export function DashboardPage() {
   const profile = useProfileStore((s) => s.profile)
   const todayLog = useLogStore((s) => s.logs[todayKey()])
   const weightLogs = useLogStore((s) => s.weightLogs)
-  const recentLogs = useAllLogs()
+  const allLogs = useAllLogs()
   const { isMobile, isDesktop } = useViewport()
 
   const goal = profile?.dailyGoalKcal ?? 2000
   const targetKg = profile?.targetWeightKg ?? (profile?.currentWeightKg ?? 80) - 5
 
-  const totalDeficit = recentLogs.reduce((s, l) => s + l.deficitBMR, 0)
+  const profileBmr = profile?.bmrKcal ?? 0
+  const totalDeficit = allLogs.reduce((s, l) => s + bmrDeficitFor(l, profileBmr), 0)
   const weightLost = parseFloat(kcalToKg(totalDeficit).toFixed(1))
-  const avgDailyKcal = recentLogs.length > 0
-    ? Math.round(recentLogs.reduce((s, l) => s + l.total, 0) / recentLogs.length)
+  const avgDailyKcal = allLogs.length > 0
+    ? Math.round(allLogs.reduce((s, l) => s + l.total, 0) / allLogs.length)
     : 0
   const latestWeight = weightLogs.length > 0
     ? [...weightLogs].sort((a, b) => b.date.localeCompare(a.date))[0].weightKg
@@ -88,11 +90,11 @@ export function DashboardPage() {
           </ChartCard>
 
           <ChartCard title="Daily Calories" subtitle={`Goal: ${goal.toLocaleString()} kcal`}>
-            <DailyCalorieChart logs={recentLogs} goal={goal} />
+            <DailyCalorieChart logs={allLogs} goal={goal} />
           </ChartCard>
 
           <ChartCard title="Cumulative Deficit" subtitle="Kcal below BMR over time">
-            <CumulativeDeficitChart logs={recentLogs} targetDeficitKcal={targetDeficitKcal} />
+            <CumulativeDeficitChart logs={allLogs} targetDeficitKcal={targetDeficitKcal} profileBmrKcal={profileBmr} />
           </ChartCard>
 
           <ChartCard title="Today's Meal Breakdown" subtitle={`${todayTotal.toLocaleString()} kcal logged`}>
@@ -103,7 +105,7 @@ export function DashboardPage() {
           </ChartCard>
 
           <ChartCard title="Weekly Pattern" subtitle="Average kcal by day" wide>
-            <WeeklyPatternChart logs={recentLogs} />
+            <WeeklyPatternChart logs={allLogs} />
           </ChartCard>
         </div>
       </div>
