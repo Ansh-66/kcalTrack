@@ -100,7 +100,7 @@ export function HistoryPage() {
 
         <div style={{
           display: 'grid',
-          gridTemplateColumns: isDesktop ? '1.5fr 1fr' : '1fr',
+          gridTemplateColumns: isDesktop ? '1.5fr 1fr' : 'minmax(0, 1fr)',
           gap: 20,
           alignItems: 'start',
         }}>

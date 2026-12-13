@@ -3,6 +3,7 @@ import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, fo
 import { Icon } from '../ui/Icon'
 import { Card } from '../ui/Card'
 import { IconBtn } from '../ui/IconBtn'
+import { useViewport } from '../../hooks/useViewport'
 import { goalFor } from '../../utils/dailyLog'
 import { calendarMonthFor } from '../../utils/dateHelpers'
 import type { DailyLog } from '../../types'
@@ -36,6 +37,9 @@ export function CalendarView({
   logs, goal, selectedDate, onSelectDate, minDate, maxDate, onOpenEmpty, focusDate, highlightDate,
 }: Props) {
   const [viewMonth, setViewMonth] = useState(() => calendarMonthFor(focusDate))
+  const { isMobile } = useViewport()
+  // Tighter spacing on phones so 7 columns fit at 320px without overflowing the card
+  const cellGap = isMobile ? 2 : 4
 
   // Open on the focused day's month, including when the focus resolves after logs load
   useEffect(() => {
@@ -51,7 +55,7 @@ export function CalendarView({
   const days = eachDayOfInterval({ start: calStart, end: calEnd })
 
   return (
-    <Card padding={20}>
+    <Card padding={isMobile ? 12 : 20} style={{ minWidth: 0, maxWidth: '100%' }}>
       {/* Month navigation */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
         <div style={{ fontSize: 16, fontWeight: 600 }}>{format(viewMonth, 'MMMM yyyy')}</div>
@@ -76,7 +80,7 @@ export function CalendarView({
       </div>
 
       {/* Day headers */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, marginBottom: 4 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: cellGap, marginBottom: 4 }}>
         {DAY_HEADERS.map((d, i) => (
           <div key={i} style={{ textAlign: 'center', fontSize: 11, fontWeight: 600, color: 'var(--text-3)', padding: '4px 0', letterSpacing: '0.04em' }}>
             {d}
@@ -85,7 +89,7 @@ export function CalendarView({
       </div>
 
       {/* Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: cellGap }}>
         {days.map((day) => {
           const dateStr = format(day, 'yyyy-MM-dd')
           const log = logMap.get(dateStr)
@@ -113,8 +117,8 @@ export function CalendarView({
               aria-pressed={isSelected}
               className={tappable ? 'press' : ''}
               style={{
-                aspectRatio: '1',
                 minHeight: 44,
+                minWidth: 0,
                 borderRadius: 10,
                 display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3,
                 background: isSelected ? 'var(--primary)' : tappable ? 'var(--subtle-bg)' : 'transparent',
@@ -136,7 +140,7 @@ export function CalendarView({
       </div>
 
       {/* Legend */}
-      <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border-2)', display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap', fontSize: 12 }}>
+      <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border-2)', display: 'flex', gap: '8px 16px', justifyContent: 'center', flexWrap: 'wrap', fontSize: 12 }}>
         {[
           { c: 'var(--success)', l: 'Under goal' },
           { c: 'var(--warning)', l: 'Near goal' },

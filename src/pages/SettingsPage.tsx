@@ -126,7 +126,7 @@ export function SettingsPage() {
       <div style={{ padding: isMobile ? '20px' : '0', maxWidth: isDesktop ? 960 : 720, margin: '0 auto' }}>
         {!isMobile && <PageHeader title="Settings" subtitle="Manage your profile and preferences" />}
 
-        <div style={{ display: isDesktop ? 'grid' : 'flex', gridTemplateColumns: isDesktop ? '220px 1fr' : undefined, flexDirection: isDesktop ? undefined : 'column', gap: isDesktop ? 32 : 16, alignItems: 'start' }}>
+        <div style={{ display: isDesktop ? 'grid' : 'flex', gridTemplateColumns: isDesktop ? '220px 1fr' : undefined, flexDirection: isDesktop ? undefined : 'column', gap: isDesktop ? 32 : 16, alignItems: isDesktop ? 'start' : 'stretch' }}>
           {isDesktop && (
             <div style={{ position: 'sticky', top: 24 }}>
               <nav aria-label="Settings sections">
