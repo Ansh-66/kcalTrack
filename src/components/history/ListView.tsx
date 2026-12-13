@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { format, parseISO } from 'date-fns'
 import { Card } from '../ui/Card'
 import { Badge } from '../ui/Badge'
@@ -9,6 +10,8 @@ interface Props {
   goal: number
   selectedDate: string | null
   onSelectDate: (date: string) => void
+  focusDate: string | null
+  highlightDate: string | null
 }
 
 function getStatus(kcal: number, goal: number): { color: string; label: string } {
@@ -18,7 +21,12 @@ function getStatus(kcal: number, goal: number): { color: string; label: string }
   return { color: 'var(--error)', label: 'Over' }
 }
 
-export function ListView({ logs, goal, selectedDate, onSelectDate }: Props) {
+export function ListView({ logs, goal, selectedDate, onSelectDate, focusDate, highlightDate }: Props) {
+  const focusRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    focusRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [focusDate])
   const sorted = [...logs].sort((a, b) => b.date.localeCompare(a.date))
 
   if (sorted.length === 0) {
@@ -42,6 +50,7 @@ export function ListView({ logs, goal, selectedDate, onSelectDate }: Props) {
           return (
             <button
               key={log.date}
+              ref={log.date === focusDate ? focusRef : undefined}
               type="button"
               onClick={() => onSelectDate(log.date)}
               className="press"
@@ -50,7 +59,8 @@ export function ListView({ logs, goal, selectedDate, onSelectDate }: Props) {
                 padding: '14px 18px', textAlign: 'left',
                 background: isSelected ? 'var(--primary-50)' : 'transparent',
                 borderBottom: i < sorted.length - 1 ? '1px solid var(--border-2)' : 'none',
-                transition: 'background 0.15s',
+                boxShadow: highlightDate === log.date ? 'inset 0 0 0 2px var(--primary)' : 'inset 0 0 0 0 transparent',
+                transition: 'background 0.15s, box-shadow 0.6s ease',
               }}
             >
               <div style={{

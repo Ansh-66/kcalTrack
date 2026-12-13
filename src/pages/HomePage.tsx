@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
 import { MobileHeader } from '../components/layout/MobileHeader'
 import { PageHeader } from '../components/layout/PageHeader'
@@ -44,6 +44,7 @@ export function HomePage() {
   const profile = useProfileStore((s) => s.profile)
   const today = useTodayKey()
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
   const dateParam = searchParams.get('date')
   const minDate = useBackfillMinDate()
   const allLoaded = useLogStore((s) => s.allLoaded)
@@ -148,7 +149,7 @@ export function HomePage() {
             role="status"
             style={{
               display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
-              padding: '0 14px', marginBottom: 16, borderRadius: 12,
+              padding: '4px 4px 4px 14px', marginBottom: 16, borderRadius: 12,
               background: 'color-mix(in oklab, var(--warning) 12%, transparent)',
               border: '1px solid color-mix(in oklab, var(--warning) 40%, transparent)',
               fontSize: 14, fontWeight: 500, color: 'var(--text)',
@@ -167,6 +168,14 @@ export function HomePage() {
             >
               Back to today
             </button>
+            {/* Edits are already saved; Done only returns to History focused on this day */}
+            <Button
+              variant="primary"
+              onClick={() => navigate(`/history?date=${date}`)}
+              style={{ marginLeft: 'auto' }}
+            >
+              Done
+            </Button>
           </div>
         )}
 

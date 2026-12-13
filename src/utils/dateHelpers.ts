@@ -1,4 +1,4 @@
-import { format, parseISO, isToday, isYesterday, isValid, subDays } from 'date-fns'
+import { format, parseISO, isToday, isYesterday, isValid, subDays, startOfMonth } from 'date-fns'
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/
 const NO_DATA_LOOKBACK_DAYS = 365
@@ -35,6 +35,15 @@ export function backfillMinDate(
 // A loggable date is a real calendar day between minDate and today (inclusive)
 export function isValidLogDate(key: string, minDate: string): boolean {
   return isDateKey(key) && key >= minDate && key <= todayKey()
+}
+
+// History's ?date= focus: a valid backfill date, otherwise null so the page behaves as today
+export function resolveFocusDate(param: string | null, minDate: string): string | null {
+  return param !== null && isValidLogDate(param, minDate) ? param : null
+}
+
+export function calendarMonthFor(focusDate: string | null): Date {
+  return startOfMonth(focusDate ? parseISO(focusDate) : new Date())
 }
 
 export function formatDateDisplay(dateStr: string): string {

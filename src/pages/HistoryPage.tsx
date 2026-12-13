@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
 import { MobileHeader } from '../components/layout/MobileHeader'
 import { PageHeader } from '../components/layout/PageHeader'
@@ -14,8 +14,11 @@ import { useAllLogs } from '../hooks/useAllLogs'
 import { useViewport } from '../hooks/useViewport'
 import { useTodayKey } from '../hooks/useTodayKey'
 import { useBackfillMinDate } from '../hooks/useBackfillMinDate'
+import { resolveFocusDate } from '../utils/dateHelpers'
 
 type ViewMode = 'calendar' | 'list'
+
+const HIGHLIGHT_MS = 2000
 
 const VIEW_OPTIONS_ICON = [
   { value: 'calendar', icon: <Icon name="calendar" size={14} /> },
@@ -34,6 +37,17 @@ export function HistoryPage() {
   const navigate = useNavigate()
   const today = useTodayKey()
   const minDate = useBackfillMinDate()
+  const [searchParams] = useSearchParams()
+  const focusDate = resolveFocusDate(searchParams.get('date'), minDate)
+  const [highlightDate, setHighlightDate] = useState<string | null>(focusDate)
+
+  // Briefly ring the day the user just edited, then let it fade
+  useEffect(() => {
+    if (!focusDate) return
+    setHighlightDate(focusDate)
+    const t = setTimeout(() => setHighlightDate(null), HIGHLIGHT_MS)
+    return () => clearTimeout(t)
+  }, [focusDate])
 
   const [view, setView] = useState<ViewMode>('calendar')
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
@@ -100,6 +114,8 @@ export function HistoryPage() {
                 minDate={minDate}
                 maxDate={today}
                 onOpenEmpty={openOnHome}
+                focusDate={focusDate}
+                highlightDate={highlightDate}
               />
             ) : (
               <ListView
@@ -107,6 +123,8 @@ export function HistoryPage() {
                 goal={goal}
                 selectedDate={selectedDate}
                 onSelectDate={handleSelectDate}
+                focusDate={focusDate}
+                highlightDate={highlightDate}
               />
             )}
           </div>

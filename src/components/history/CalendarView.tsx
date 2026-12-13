@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, format, isSameMonth } from 'date-fns'
 import { Icon } from '../ui/Icon'
 import { Card } from '../ui/Card'
 import { IconBtn } from '../ui/IconBtn'
 import { goalFor } from '../../utils/dailyLog'
+import { calendarMonthFor } from '../../utils/dateHelpers'
 import type { DailyLog } from '../../types'
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
   minDate: string
   maxDate: string
   onOpenEmpty: (date: string) => void
+  focusDate: string | null
+  highlightDate: string | null
 }
 
 function statusColor(kcal: number, goal: number): string {
@@ -29,8 +32,15 @@ const DAY_HEADERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 const NOT_LOGGED_COLOR = 'var(--text-3)'
 const MUTED_TEXT_COLOR = 'var(--text-3)'
 
-export function CalendarView({ logs, goal, selectedDate, onSelectDate, minDate, maxDate, onOpenEmpty }: Props) {
-  const [viewMonth, setViewMonth] = useState(new Date())
+export function CalendarView({
+  logs, goal, selectedDate, onSelectDate, minDate, maxDate, onOpenEmpty, focusDate, highlightDate,
+}: Props) {
+  const [viewMonth, setViewMonth] = useState(() => calendarMonthFor(focusDate))
+
+  // Open on the focused day's month, including when the focus resolves after logs load
+  useEffect(() => {
+    if (focusDate) setViewMonth(calendarMonthFor(focusDate))
+  }, [focusDate])
 
   const logMap = new Map(logs.map((l) => [l.date, l]))
 
@@ -86,6 +96,7 @@ export function CalendarView({ logs, goal, selectedDate, onSelectDate, minDate, 
           const tappable = inMonth && (!!log || inRange)
           const color = log ? statusColor(log.total, goalFor(log, goal)) : NOT_LOGGED_COLOR
           const isFuture = dateStr > maxDate
+          const isHighlighted = inMonth && highlightDate === dateStr
 
           function handleClick() {
             if (log) onSelectDate(dateStr)
@@ -110,7 +121,8 @@ export function CalendarView({ logs, goal, selectedDate, onSelectDate, minDate, 
                 color: isSelected ? 'var(--text-on-primary)' : !inMonth || isFuture ? MUTED_TEXT_COLOR : 'var(--text)',
                 border: isSelected ? 'none' : tappable ? '1px solid var(--border-2)' : 'none',
                 cursor: tappable ? 'pointer' : 'default',
-                transition: 'all 0.15s',
+                boxShadow: isHighlighted ? '0 0 0 2px var(--primary)' : '0 0 0 0 transparent',
+                transition: 'all 0.15s, box-shadow 0.6s ease',
                 opacity: !inMonth ? 0.3 : 1,
               }}
             >
