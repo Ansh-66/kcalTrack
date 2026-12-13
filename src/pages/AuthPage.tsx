@@ -31,9 +31,8 @@ export function AuthPage() {
 
   return (
     <div
-      className="page-in"
+      className="page-in full-height"
       style={{
-        minHeight: '100vh',
         background: 'var(--bg-gradient)',
         display: 'grid',
         placeItems: 'center',

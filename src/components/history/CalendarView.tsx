@@ -128,7 +128,7 @@ export function CalendarView({
             >
               <div className="tnum" style={{ fontSize: 13, fontWeight: 600 }}>{format(day, 'd')}</div>
               {tappable && (
-                <div style={{ width: 6, height: 6, borderRadius: 3, background: isSelected ? '#fff' : color }} />
+                <div style={{ width: 6, height: 6, borderRadius: 3, background: isSelected ? 'var(--text-on-primary)' : color }} />
               )}
             </button>
           )

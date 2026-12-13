@@ -120,7 +120,7 @@ export function SettingsPage() {
   ]
 
   return (
-    <div className="page-in" style={{ paddingBottom: 120 }}>
+    <div className="page-in" style={{ paddingBottom: 'calc(120px + env(safe-area-inset-bottom, 0px))' }}>
       {isMobile && <MobileHeader title="Settings" />}
 
       <div style={{ padding: isMobile ? '20px' : '0', maxWidth: isDesktop ? 960 : 720, margin: '0 auto' }}>

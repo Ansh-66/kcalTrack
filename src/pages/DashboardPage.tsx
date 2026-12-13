@@ -44,7 +44,7 @@ export function DashboardPage() {
   const todayTotal = todayLog?.total ?? 0
 
   return (
-    <div className="page-in" style={{ paddingBottom: 120 }}>
+    <div className="page-in" style={{ paddingBottom: 'calc(120px + env(safe-area-inset-bottom, 0px))' }}>
       {isMobile && <MobileHeader title="Dashboard" subtitle="All-time progress" />}
 
       <div style={{ padding: isMobile ? '20px' : '0', maxWidth: 1040, margin: '0 auto' }}>

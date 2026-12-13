@@ -68,7 +68,7 @@ export function HistoryPage() {
     : ''
 
   return (
-    <div className="page-in" style={{ paddingBottom: 120 }}>
+    <div className="page-in" style={{ paddingBottom: 'calc(120px + env(safe-area-inset-bottom, 0px))' }}>
       {isMobile && (
         <MobileHeader
           title="History"

@@ -14,13 +14,13 @@ export function BottomNav() {
       aria-label="Main navigation"
       style={{
         position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 40,
-        background: 'rgba(255,255,255,0.95)',
+        background: 'var(--nav-bg)',
         backdropFilter: 'blur(16px)',
         WebkitBackdropFilter: 'blur(16px)',
         borderTop: '1px solid var(--border-2)',
         display: 'grid',
         gridTemplateColumns: 'repeat(4, 1fr)',
-        padding: '8px 8px calc(8px + env(safe-area-inset-bottom))',
+        padding: '8px 8px calc(8px + env(safe-area-inset-bottom, 0px))',
       }}
     >
       {TABS.map(({ to, label, icon }) => (
