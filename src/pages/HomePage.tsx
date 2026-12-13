@@ -96,7 +96,7 @@ export function HomePage() {
     if (!weightInput || Number(weightInput) <= 0) return
     setWeightLogging(true)
     try {
-      await logWeight(Number(weightInput))
+      await logWeight(Number(weightInput), date)
       setShowWeightSheet(false)
       setWeightInput('')
     } finally {
@@ -267,7 +267,12 @@ export function HomePage() {
         onAdd={handleAddFood}
       />
 
-      <Sheet open={showWeightSheet} onClose={() => setShowWeightSheet(false)} title="Log today's weight" maxWidth={420}>
+      <Sheet
+        open={showWeightSheet}
+        onClose={() => setShowWeightSheet(false)}
+        title={isToday ? "Log today's weight" : `Log weight for ${format(parseISO(date), 'EEE, MMM d')}`}
+        maxWidth={420}
+      >
         <div style={{ padding: '8px 20px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
           <Input
             label="Weight"
