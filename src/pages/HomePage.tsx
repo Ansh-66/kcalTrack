@@ -15,11 +15,13 @@ import { MealSlot } from '../components/log/MealSlot'
 import type { MealItem } from '../components/log/MealSlot'
 import { MealEntryModal } from '../components/log/MealEntryModal'
 import { DailySummaryBar } from '../components/log/DailySummaryBar'
+import { AdaptiveGoalBanner } from '../components/log/AdaptiveGoalBanner'
 import { useAuthStore } from '../store/authStore'
 import { useProfileStore } from '../store/profileStore'
 import { useLogStore } from '../store/logStore'
 import { useDailyLog } from '../hooks/useDailyLog'
 import { useWeightLog } from '../hooks/useWeightLog'
+import { useAdaptiveGoal } from '../hooks/useAdaptiveGoal'
 import { useViewport } from '../hooks/useViewport'
 import { formatHeaderDate } from '../utils/dateHelpers'
 import { MEAL_KEYS, type MealKey } from '../types'
@@ -42,8 +44,9 @@ export function HomePage() {
   const user = useAuthStore((s) => s.user)
   const profile = useProfileStore((s) => s.profile)
   const { todayLog } = useLogStore()
-  const { addToMeal, setMeal } = useDailyLog()
+  const { setMeal } = useDailyLog()
   const { log: logWeight } = useWeightLog()
+  const { suggestion, apply: applyAdaptiveGoal } = useAdaptiveGoal()
   const { isMobile, isDesktop } = useViewport()
 
   const [activeMeal, setActiveMeal] = useState<MealKey | null>(null)
@@ -52,6 +55,7 @@ export function HomePage() {
   const [showWeightSheet, setShowWeightSheet] = useState(false)
   const [weightInput, setWeightInput] = useState('')
   const [weightLogging, setWeightLogging] = useState(false)
+  const [adaptiveDismissed, setAdaptiveDismissed] = useState(false)
 
   const goal = profile?.dailyGoalKcal ?? 2000
   const consumed = todayLog?.total ?? 0
@@ -116,6 +120,14 @@ export function HomePage() {
                 Log weight
               </Button>
             }
+          />
+        )}
+
+        {suggestion && !adaptiveDismissed && (
+          <AdaptiveGoalBanner
+            suggestion={suggestion}
+            onApply={applyAdaptiveGoal}
+            onDismiss={() => setAdaptiveDismissed(true)}
           />
         )}
 
