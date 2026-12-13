@@ -25,6 +25,12 @@ export interface UserProfile {
   createdAt: Date
 }
 
+export interface LogItem {
+  id: string
+  name: string
+  kcal: number
+}
+
 export interface DailyLog {
   date: string
   coffee: number
@@ -37,6 +43,16 @@ export interface DailyLog {
   deficitBMR: number
   deficitMax: number
   updatedAt: Date
+  // Goal snapshot taken when the day was first written; absent on older documents
+  goalKcal?: number
+  bmrKcal?: number
+  // Source of truth for a meal's total when present; older documents only have totals
+  items?: Partial<Record<MealKey, LogItem[]>>
+}
+
+export interface DayTargets {
+  dailyGoalKcal: number
+  bmrKcal: number
 }
 
 export interface WeightLog {

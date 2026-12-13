@@ -1,6 +1,9 @@
 import { format, parseISO } from 'date-fns'
 import { Card } from '../ui/Card'
 import { Badge } from '../ui/Badge'
+import { Button } from '../ui/Button'
+import { Icon } from '../ui/Icon'
+import { goalFor } from '../../utils/dailyLog'
 import type { DailyLog } from '../../types'
 import { MEAL_LABELS, MEAL_EMOJIS, MEAL_KEYS } from '../../types'
 
@@ -8,6 +11,7 @@ interface Props {
   log: DailyLog
   goal: number
   onClose: () => void
+  onEdit: () => void
   inline?: boolean
 }
 
@@ -18,11 +22,12 @@ function getStatus(kcal: number, goal: number): { color: string; label: string }
   return { color: 'var(--error)', label: 'Over' }
 }
 
-export function DayDetailModal({ log, goal, onClose: _onClose, inline = false }: Props) {
-  const s = getStatus(log.total, goal)
+export function DayDetailModal({ log, goal, onClose: _onClose, onEdit, inline = false }: Props) {
+  const dayGoal = goalFor(log, goal)
+  const s = getStatus(log.total, dayGoal)
   const date = parseISO(log.date)
   const total = log.total
-  const vsGoal = goal - total
+  const vsGoal = dayGoal - total
 
   const content = (
     <div>
@@ -82,6 +87,15 @@ export function DayDetailModal({ log, goal, onClose: _onClose, inline = false }:
           )
         })}
       </div>
+
+      <Button
+        variant="secondary"
+        icon={<Icon name="plus" size={16} />}
+        onClick={onEdit}
+        style={{ width: '100%', marginTop: 16 }}
+      >
+        Edit this day
+      </Button>
     </div>
   )
 

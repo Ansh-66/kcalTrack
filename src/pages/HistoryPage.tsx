@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
 import { MobileHeader } from '../components/layout/MobileHeader'
 import { PageHeader } from '../components/layout/PageHeader'
@@ -9,10 +10,15 @@ import { CalendarView } from '../components/history/CalendarView'
 import { ListView } from '../components/history/ListView'
 import { DayDetailModal } from '../components/history/DayDetailModal'
 import { useProfileStore } from '../store/profileStore'
-import { useLogStore } from '../store/logStore'
+import { useAllLogs } from '../hooks/useAllLogs'
 import { useViewport } from '../hooks/useViewport'
+import { useTodayKey } from '../hooks/useTodayKey'
+import { useBackfillMinDate } from '../hooks/useBackfillMinDate'
+import { resolveFocusDate } from '../utils/dateHelpers'
 
 type ViewMode = 'calendar' | 'list'
+
+const HIGHLIGHT_MS = 2000
 
 const VIEW_OPTIONS_ICON = [
   { value: 'calendar', icon: <Icon name="calendar" size={14} /> },
@@ -26,8 +32,22 @@ const VIEW_OPTIONS_LABELED = [
 
 export function HistoryPage() {
   const profile = useProfileStore((s) => s.profile)
-  const { recentLogs } = useLogStore()
+  const recentLogs = useAllLogs()
   const { isMobile, isDesktop } = useViewport()
+  const navigate = useNavigate()
+  const today = useTodayKey()
+  const minDate = useBackfillMinDate()
+  const [searchParams] = useSearchParams()
+  const focusDate = resolveFocusDate(searchParams.get('date'), minDate)
+  const [highlightDate, setHighlightDate] = useState<string | null>(focusDate)
+
+  // Briefly ring the day the user just edited, then let it fade
+  useEffect(() => {
+    if (!focusDate) return
+    setHighlightDate(focusDate)
+    const t = setTimeout(() => setHighlightDate(null), HIGHLIGHT_MS)
+    return () => clearTimeout(t)
+  }, [focusDate])
 
   const [view, setView] = useState<ViewMode>('calendar')
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
@@ -39,6 +59,10 @@ export function HistoryPage() {
     setSelectedDate(date)
   }
 
+  function openOnHome(date: string) {
+    navigate(`/?date=${date}`)
+  }
+
   const sheetTitle = selectedLog
     ? format(parseISO(selectedLog.date), 'EEEE, MMMM d')
     : ''
@@ -48,7 +72,7 @@ export function HistoryPage() {
       {isMobile && (
         <MobileHeader
           title="History"
-          subtitle="Last 30 days"
+          subtitle="All logged days"
           right={
             <Segmented
               value={view}
@@ -87,6 +111,11 @@ export function HistoryPage() {
                 goal={goal}
                 selectedDate={selectedDate}
                 onSelectDate={handleSelectDate}
+                minDate={minDate}
+                maxDate={today}
+                onOpenEmpty={openOnHome}
+                focusDate={focusDate}
+                highlightDate={highlightDate}
               />
             ) : (
               <ListView
@@ -94,6 +123,8 @@ export function HistoryPage() {
                 goal={goal}
                 selectedDate={selectedDate}
                 onSelectDate={handleSelectDate}
+                focusDate={focusDate}
+                highlightDate={highlightDate}
               />
             )}
           </div>
@@ -104,6 +135,7 @@ export function HistoryPage() {
                 log={selectedLog}
                 goal={goal}
                 onClose={() => setSelectedDate(null)}
+                onEdit={() => openOnHome(selectedLog.date)}
                 inline
               />
             </div>
@@ -122,6 +154,7 @@ export function HistoryPage() {
               log={selectedLog}
               goal={goal}
               onClose={() => setSelectedDate(null)}
+              onEdit={() => openOnHome(selectedLog.date)}
               inline
             />
           </div>

@@ -7,6 +7,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        // Single ~2.1 MB bundle (mostly ExcelJS) exceeds the 2 MiB default; keep it precached offline
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+      },
       manifest: {
         name: 'KcalTrack',
         short_name: 'KcalTrack',

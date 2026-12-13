@@ -1,34 +1,40 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect } from 'react'
 import { useLogStore } from '../store/logStore'
 import { useProfileStore } from '../store/profileStore'
-import type { MealKey } from '../types'
+import type { DailyLog, LogItem, MealKey } from '../types'
 
-export function useDailyLog() {
-  const { todayLog, loading, updateMeal } = useLogStore()
-  const { profile } = useProfileStore()
+interface UseDailyLogResult {
+  log: DailyLog | undefined
+  addItem: (meal: MealKey, item: LogItem) => Promise<void>
+  removeItem: (meal: MealKey, id: string) => Promise<void>
+}
 
-  const addToMeal = useCallback(
-    async (meal: MealKey, additionalKcal: number) => {
+export function useDailyLog(date: string): UseDailyLogResult {
+  const log = useLogStore((s) => s.logs[date])
+  const userId = useLogStore((s) => s.userId)
+  const getOrLoadLog = useLogStore((s) => s.getOrLoadLog)
+  const updateMealItems = useLogStore((s) => s.updateMealItems)
+  const profile = useProfileStore((s) => s.profile)
+
+  useEffect(() => {
+    if (userId) void getOrLoadLog(date)
+  }, [date, userId, getOrLoadLog])
+
+  const addItem = useCallback(
+    async (meal: MealKey, item: LogItem) => {
       if (!profile) return
-      const currentKcal = todayLog[meal]
-      await updateMeal(meal, currentKcal + additionalKcal, {
-        bmrKcal: profile.bmrKcal,
-        dailyGoalKcal: profile.dailyGoalKcal,
-      })
+      await updateMealItems(date, meal, (items) => [...items, item], profile)
     },
-    [todayLog, profile, updateMeal]
+    [date, profile, updateMealItems]
   )
 
-  const setMeal = useCallback(
-    async (meal: MealKey, kcal: number) => {
+  const removeItem = useCallback(
+    async (meal: MealKey, id: string) => {
       if (!profile) return
-      await updateMeal(meal, kcal, {
-        bmrKcal: profile.bmrKcal,
-        dailyGoalKcal: profile.dailyGoalKcal,
-      })
+      await updateMealItems(date, meal, (items) => items.filter((i) => i.id !== id), profile)
     },
-    [profile, updateMeal]
+    [date, profile, updateMealItems]
   )
 
-  return { todayLog, loading, addToMeal, setMeal }
+  return { log, addItem, removeItem }
 }

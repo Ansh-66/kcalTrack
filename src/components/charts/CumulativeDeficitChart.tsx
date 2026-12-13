@@ -3,16 +3,18 @@ import { format, parseISO } from 'date-fns'
 import type { DailyLog } from '../../types'
 import { useGrow } from '../../hooks/useGrow'
 import { runningCumulativeDeficit } from '../../utils/deficit'
+import { bmrDeficitFor } from '../../utils/dailyLog'
 
 interface Props {
   logs: DailyLog[]
   targetDeficitKcal: number
+  profileBmrKcal: number
 }
 
 const PAD = { l: 48, r: 12, t: 16, b: 28 }
 const H = 220
 
-export function CumulativeDeficitChart({ logs, targetDeficitKcal }: Props) {
+export function CumulativeDeficitChart({ logs, targetDeficitKcal, profileBmrKcal }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(300)
   const [hover, setHover] = useState<number | null>(null)
@@ -36,7 +38,7 @@ export function CumulativeDeficitChart({ logs, targetDeficitKcal }: Props) {
     )
   }
 
-  const deficits = sorted.map((l) => l.deficitBMR)
+  const deficits = sorted.map((l) => bmrDeficitFor(l, profileBmrKcal))
   const cumulative = runningCumulativeDeficit(deficits)
   const n = sorted.length
 

@@ -5,7 +5,6 @@ import { FoodSearchInput } from './FoodSearchInput'
 import { FoodSearchResults } from './FoodSearchResults'
 import { ManualEntryForm } from './ManualEntryForm'
 import { useFoodSearch } from '../../hooks/useFoodSearch'
-import { useDailyLog } from '../../hooks/useDailyLog'
 import { useViewport } from '../../hooks/useViewport'
 import type { MealKey, FoodResult } from '../../types'
 import { MEAL_LABELS } from '../../types'
@@ -28,13 +27,11 @@ export function MealEntryModal({ open, mealKey, onClose, onAdd }: Props) {
   const [tab, setTab] = useState<Tab>('search')
   const [manualInitial, setManualInitial] = useState('')
   const { query, results, loading, search, clear } = useFoodSearch()
-  const { addToMeal } = useDailyLog()
   const { isMobile } = useViewport()
 
   const minH = isMobile ? '70vh' : 520
 
   function handleAdd(food: FoodResult) {
-    addToMeal(mealKey, food.kcal)
     onAdd?.(food)
     onClose()
   }

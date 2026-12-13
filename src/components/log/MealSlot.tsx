@@ -1,13 +1,7 @@
 import { Icon } from '../ui/Icon'
 import { Card } from '../ui/Card'
-import type { MealKey } from '../../types'
+import type { MealKey, LogItem } from '../../types'
 import { MEAL_LABELS, MEAL_EMOJIS } from '../../types'
-
-export interface MealItem {
-  id: string
-  name: string
-  kcal: number
-}
 
 const MEAL_HINTS: Record<MealKey, string> = {
   coffee:    'Add drinks & coffee',
@@ -21,7 +15,7 @@ const MEAL_HINTS: Record<MealKey, string> = {
 interface Props {
   mealKey: MealKey
   kcal: number
-  items: MealItem[]
+  items: LogItem[]
   onAdd: () => void
   onRemove: (id: string) => void
   flashing: boolean

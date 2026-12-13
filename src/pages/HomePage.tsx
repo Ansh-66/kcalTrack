@@ -1,4 +1,6 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { format, parseISO } from 'date-fns'
 import { MobileHeader } from '../components/layout/MobileHeader'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Ring } from '../components/ui/Ring'
@@ -12,20 +14,23 @@ import { Sheet } from '../components/ui/Sheet'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { MealSlot } from '../components/log/MealSlot'
-import type { MealItem } from '../components/log/MealSlot'
 import { MealEntryModal } from '../components/log/MealEntryModal'
 import { DailySummaryBar } from '../components/log/DailySummaryBar'
 import { AdaptiveGoalBanner } from '../components/log/AdaptiveGoalBanner'
+import { DateNav } from '../components/log/DateNav'
 import { useAuthStore } from '../store/authStore'
 import { useProfileStore } from '../store/profileStore'
-import { useLogStore } from '../store/logStore'
 import { useDailyLog } from '../hooks/useDailyLog'
 import { useWeightLog } from '../hooks/useWeightLog'
 import { useAdaptiveGoal } from '../hooks/useAdaptiveGoal'
 import { useViewport } from '../hooks/useViewport'
-import { formatHeaderDate } from '../utils/dateHelpers'
+import { useTodayKey } from '../hooks/useTodayKey'
+import { useBackfillMinDate } from '../hooks/useBackfillMinDate'
+import { useLogStore } from '../store/logStore'
+import { isValidLogDate } from '../utils/dateHelpers'
+import { bmrFor, goalFor, itemsForMeal } from '../utils/dailyLog'
 import { MEAL_KEYS, type MealKey } from '../types'
-import type { FoodResult } from '../types'
+import type { FoodResult, LogItem } from '../types'
 
 function greeting(): string {
   const h = new Date().getHours()
@@ -34,55 +39,69 @@ function greeting(): string {
   return 'Good evening'
 }
 
-type LocalItems = Record<MealKey, MealItem[]>
-
-const EMPTY_LOCAL: LocalItems = {
-  coffee: [], breakfast: [], lunch: [], snacks: [], dinner: [], others: [],
-}
-
 export function HomePage() {
   const user = useAuthStore((s) => s.user)
   const profile = useProfileStore((s) => s.profile)
-  const { todayLog } = useLogStore()
-  const { setMeal } = useDailyLog()
+  const today = useTodayKey()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
+  const dateParam = searchParams.get('date')
+  const minDate = useBackfillMinDate()
+  const allLoaded = useLogStore((s) => s.allLoaded)
+  const paramValid = dateParam !== null && isValidLogDate(dateParam, minDate)
+  const date = paramValid ? dateParam : today
+  const isToday = date === today
+  const { log, addItem, removeItem } = useDailyLog(date)
   const { log: logWeight } = useWeightLog()
   const { suggestion, apply: applyAdaptiveGoal } = useAdaptiveGoal()
   const { isMobile, isDesktop } = useViewport()
 
   const [activeMeal, setActiveMeal] = useState<MealKey | null>(null)
-  const [localItems, setLocalItems] = useState<LocalItems>(EMPTY_LOCAL)
   const [flashSlot, setFlashSlot] = useState<MealKey | null>(null)
   const [showWeightSheet, setShowWeightSheet] = useState(false)
   const [weightInput, setWeightInput] = useState('')
   const [weightLogging, setWeightLogging] = useState(false)
   const [adaptiveDismissed, setAdaptiveDismissed] = useState(false)
 
-  const goal = profile?.dailyGoalKcal ?? 2000
-  const consumed = todayLog?.total ?? 0
-  const bmrDeficit = (profile?.bmrKcal ?? 0) - consumed
+  const profileGoal = profile?.dailyGoalKcal ?? 2000
+  const profileBmr = profile?.bmrKcal ?? 0
+  // A day with a document uses its own goal snapshot; an unlogged day uses the current profile
+  const goal = log ? goalFor(log, profileGoal) : profileGoal
+  const bmr = log ? bmrFor(log, profileBmr) : profileBmr
+  const consumed = log?.total ?? 0
+  const bmrDeficit = bmr - consumed
   const goalDeficit = goal - consumed
   const firstName = profile?.name ?? user?.displayName?.split(' ')[0] ?? 'there'
 
+  // Future, too-early or malformed ?date= values fall back to today. Wait for all logs:
+  // the lower bound can move earlier once older documents arrive.
+  useEffect(() => {
+    if (allLoaded && dateParam !== null && !isValidLogDate(dateParam, minDate)) {
+      setSearchParams({}, { replace: true })
+    }
+  }, [allLoaded, dateParam, minDate, setSearchParams])
+
+  const goToDate = useCallback((next: string) => {
+    setSearchParams(next === today ? {} : { date: next }, { replace: true })
+  }, [today, setSearchParams])
+
   const handleAddFood = useCallback((food: FoodResult) => {
     if (!activeMeal) return
-    const item: MealItem = { id: `${Date.now()}-${Math.random()}`, name: food.name, kcal: food.kcal }
-    setLocalItems((prev) => ({ ...prev, [activeMeal]: [...prev[activeMeal], item] }))
+    const item: LogItem = { id: `${Date.now()}-${Math.random()}`, name: food.name, kcal: food.kcal }
+    void addItem(activeMeal, item)
     setFlashSlot(activeMeal)
     setTimeout(() => setFlashSlot(null), 900)
-  }, [activeMeal])
+  }, [activeMeal, addItem])
 
   function handleRemoveItem(mealKey: MealKey, id: string) {
-    const item = localItems[mealKey].find((i) => i.id === id)
-    if (!item) return
-    setLocalItems((prev) => ({ ...prev, [mealKey]: prev[mealKey].filter((i) => i.id !== id) }))
-    setMeal(mealKey, Math.max(0, (todayLog?.[mealKey] ?? 0) - item.kcal))
+    void removeItem(mealKey, id)
   }
 
   async function handleLogWeight() {
     if (!weightInput || Number(weightInput) <= 0) return
     setWeightLogging(true)
     try {
-      await logWeight(Number(weightInput))
+      await logWeight(Number(weightInput), date)
       setShowWeightSheet(false)
       setWeightInput('')
     } finally {
@@ -101,7 +120,6 @@ export function HomePage() {
       {isMobile && (
         <MobileHeader
           title={`${greeting()}, ${firstName}!`}
-          subtitle={formatHeaderDate()}
           right={weightBtn}
         />
       )}
@@ -110,7 +128,6 @@ export function HomePage() {
         {!isMobile && (
           <PageHeader
             title={`${greeting()}, ${firstName}`}
-            subtitle={formatHeaderDate()}
             actions={
               <Button
                 variant="secondary"
@@ -123,7 +140,46 @@ export function HomePage() {
           />
         )}
 
-        {suggestion && !adaptiveDismissed && (
+        <div style={{ marginBottom: 12 }}>
+          <DateNav date={date} minDate={minDate} maxDate={today} onChange={goToDate} />
+        </div>
+
+        {!isToday && (
+          <div
+            role="status"
+            style={{
+              display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
+              padding: '4px 4px 4px 14px', marginBottom: 16, borderRadius: 12,
+              background: 'color-mix(in oklab, var(--warning) 12%, transparent)',
+              border: '1px solid color-mix(in oklab, var(--warning) 40%, transparent)',
+              fontSize: 14, fontWeight: 500, color: 'var(--text)',
+            }}
+          >
+            <span>Editing {format(parseISO(date), 'EEE, MMM d')}</span>
+            <span aria-hidden="true" style={{ color: 'var(--text-2)' }}>·</span>
+            <button
+              type="button"
+              onClick={() => goToDate(today)}
+              className="press"
+              style={{
+                minHeight: 44, padding: '0 4px', background: 'none', border: 'none',
+                fontSize: 14, fontWeight: 600, color: 'var(--text)', textDecoration: 'underline', cursor: 'pointer',
+              }}
+            >
+              Back to today
+            </button>
+            {/* Edits are already saved; Done only returns to History focused on this day */}
+            <Button
+              variant="primary"
+              onClick={() => navigate(`/history?date=${date}`)}
+              style={{ marginLeft: 'auto' }}
+            >
+              Done
+            </Button>
+          </div>
+        )}
+
+        {isToday && suggestion && !adaptiveDismissed && (
           <AdaptiveGoalBanner
             suggestion={suggestion}
             onApply={applyAdaptiveGoal}
@@ -150,7 +206,7 @@ export function HomePage() {
           />
           <div style={{ flex: 1, width: '100%' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div style={{ fontSize: 13, color: 'var(--text-2)', fontWeight: 500 }}>Today's progress</div>
+              <div style={{ fontSize: 13, color: 'var(--text-2)', fontWeight: 500 }}>{isToday ? "Today's progress" : 'Progress'}</div>
               <div style={{ flex: 1 }} />
               <Badge color="var(--primary)" bg="var(--primary-50)">on track</Badge>
             </div>
@@ -205,8 +261,8 @@ export function HomePage() {
             <MealSlot
               key={key}
               mealKey={key}
-              kcal={todayLog?.[key] ?? 0}
-              items={localItems[key]}
+              kcal={log?.[key] ?? 0}
+              items={itemsForMeal(log, key)}
               onAdd={() => setActiveMeal(key)}
               onRemove={(id) => handleRemoveItem(key, id)}
               flashing={flashSlot === key}
@@ -224,7 +280,12 @@ export function HomePage() {
         onAdd={handleAddFood}
       />
 
-      <Sheet open={showWeightSheet} onClose={() => setShowWeightSheet(false)} title="Log today's weight" maxWidth={420}>
+      <Sheet
+        open={showWeightSheet}
+        onClose={() => setShowWeightSheet(false)}
+        title={isToday ? "Log today's weight" : `Log weight for ${format(parseISO(date), 'EEE, MMM d')}`}
+        maxWidth={420}
+      >
         <div style={{ padding: '8px 20px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
           <Input
             label="Weight"
