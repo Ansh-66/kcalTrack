@@ -11,11 +11,12 @@ interface Props {
   onAddManually: (query: string) => void
 }
 
-const GROUP_ORDER: FoodResult['source'][] = ['custom', 'ifct', 'openfoodfacts']
+const GROUP_ORDER: FoodResult['source'][] = ['custom', 'ifct', 'openfoodfacts', 'nutritionix']
 const GROUP_LABELS: Record<FoodResult['source'], string> = {
   custom: 'My Foods',
   ifct: 'South Indian',
   openfoodfacts: 'General',
+  nutritionix: 'Estimates',
 }
 
 export function FoodSearchResults({ results, query, loading, onAdd, onAddManually }: Props) {
@@ -59,7 +60,7 @@ export function FoodSearchResults({ results, query, loading, onAdd, onAddManuall
       acc[src] = results.filter((r) => r.source === src)
       return acc
     },
-    { custom: [], ifct: [], openfoodfacts: [] }
+    { custom: [], ifct: [], openfoodfacts: [], nutritionix: [] }
   )
 
   return (

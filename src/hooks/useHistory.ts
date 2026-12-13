@@ -1,12 +1,14 @@
 import { useEffect } from 'react'
 import { useLogStore } from '../store/logStore'
+import { useAllLogs } from './useAllLogs'
 
-export function useHistory(days = 90) {
-  const { recentLogs, weightLogs, fetchHistory } = useLogStore()
+export function useHistory() {
+  const { weightLogs, loadAllLogs } = useLogStore()
+  const logs = useAllLogs()
 
   useEffect(() => {
-    fetchHistory(days)
-  }, [days, fetchHistory])
+    loadAllLogs()
+  }, [loadAllLogs])
 
-  return { logs: recentLogs, weightLogs }
+  return { logs, weightLogs }
 }

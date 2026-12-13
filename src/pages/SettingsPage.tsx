@@ -6,15 +6,15 @@ import { Icon } from '../components/ui/Icon'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
-import { Toggle } from '../components/ui/Toggle'
 import { ThemeToggle } from '../components/ui/ThemeToggle'
 import { useAuthStore } from '../store/authStore'
 import { useProfileStore } from '../store/profileStore'
 import { useLogStore } from '../store/logStore'
 import { useAuth } from '../hooks/useAuth'
-import { useNotifications } from '../hooks/useNotifications'
 import { useViewport } from '../hooks/useViewport'
+import { useAllLogs } from '../hooks/useAllLogs'
 import { exportToExcel } from '../utils/exportExcel'
+import { computeTargets } from '../utils/targets'
 import type { ActivityLevel } from '../types'
 
 const ACTIVITIES: { id: ActivityLevel; label: string }[] = [
@@ -29,15 +29,14 @@ export function SettingsPage() {
   const user = useAuthStore((s) => s.user)
   const profile = useProfileStore((s) => s.profile)
   const { updateProfile } = useProfileStore()
-  const { clearLogs, recentLogs, weightLogs } = useLogStore()
+  const { clearLogs, weightLogs } = useLogStore()
+  const allLogs = useAllLogs()
   const { signOut } = useAuth()
-  const { enableNotifications, disableNotifications } = useNotifications()
   const { isMobile, isDesktop } = useViewport()
 
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [editing, setEditing] = useState(false)
-  const [notifLoading, setNotifLoading] = useState(false)
   const [exporting, setExporting] = useState(false)
 
   const [name, setName] = useState(profile?.name ?? '')
@@ -45,8 +44,6 @@ export function SettingsPage() {
   const [targetWeight, setTargetWeight] = useState(String(profile?.targetWeightKg ?? ''))
   const [height, setHeight] = useState(String(profile?.heightCm ?? ''))
   const [activity, setActivity] = useState<ActivityLevel>(profile?.activityLevel ?? 'moderate')
-  const [notifEnabled, setNotifEnabled] = useState(profile?.notificationEnabled ?? false)
-  const [notifTime, setNotifTime] = useState(profile?.notificationTime ?? '08:00')
 
   function handleEditProfile() {
     setName(profile?.name ?? '')
@@ -63,15 +60,29 @@ export function SettingsPage() {
   }
 
   async function handleSaveProfile() {
-    if (!user) return
+    if (!user || !profile) return
     setSaving(true)
     try {
+      // Recompute targets so an edit to weight/height/activity moves the calorie goal
+      const targets = computeTargets({
+        currentWeightKg: Number(currentWeight),
+        heightCm: Number(height),
+        age: profile.age,
+        gender: profile.gender,
+        activityLevel: activity,
+        goalPace: profile.goalPace,
+        calorieMethod: profile.calorieMethod,
+        currentGoalKcal: profile.dailyGoalKcal,
+      })
       await updateProfile(user.uid, {
         name,
         currentWeightKg: Number(currentWeight),
         targetWeightKg: Number(targetWeight),
         heightCm: Number(height),
         activityLevel: activity,
+        bmrKcal: targets.bmrKcal,
+        tdeeKcal: targets.tdeeKcal,
+        dailyGoalKcal: targets.dailyGoalKcal,
       })
       setSaved(true)
       setEditing(false)
@@ -81,34 +92,11 @@ export function SettingsPage() {
     }
   }
 
-  async function handleToggleNotifications(enabled: boolean) {
-    if (!user) return
-    setNotifLoading(true)
-    try {
-      if (enabled) {
-        const result = await enableNotifications()
-        if (!result.blocked) {
-          setNotifEnabled(true)
-          await updateProfile(user.uid, {
-            notificationEnabled: true,
-            notificationTime: notifTime,
-          })
-        }
-      } else {
-        await disableNotifications()
-        setNotifEnabled(false)
-        await updateProfile(user.uid, { notificationEnabled: false })
-      }
-    } finally {
-      setNotifLoading(false)
-    }
-  }
-
   async function handleExport() {
     if (!profile) return
     setExporting(true)
     try {
-      await exportToExcel(recentLogs, weightLogs, profile)
+      await exportToExcel(allLogs, weightLogs, profile)
     } finally {
       setExporting(false)
     }
@@ -126,7 +114,6 @@ export function SettingsPage() {
 
   const NAV_ITEMS = [
     { id: 'settings-profile', label: 'Profile' },
-    { id: 'settings-notifications', label: 'Notifications' },
     { id: 'settings-export', label: 'Export' },
     { id: 'settings-appearance', label: 'Appearance' },
     { id: 'settings-account', label: 'Account' },
@@ -279,42 +266,6 @@ export function SettingsPage() {
                   </div>
                 )}
               </>
-            )}
-          </Card>
-          </div>
-
-          <div id="settings-notifications">
-          <Card padding={24}>
-            <SectionHead title="Notifications" sub="Daily reminders to log your meals" />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <div style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--primary-50)', color: 'var(--primary)', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-                <Icon name="bell" size={20} />
-              </div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 600, fontSize: 15 }}>Daily reminder</div>
-                <div style={{ fontSize: 13, color: 'var(--text-2)' }}>
-                  {notifEnabled ? `Every day at ${notifTime}` : 'Off'}
-                </div>
-              </div>
-              <Toggle
-                checked={notifEnabled}
-                onChange={handleToggleNotifications}
-                disabled={notifLoading}
-                aria-label="Toggle daily reminder"
-              />
-            </div>
-            {notifEnabled && (
-              <div style={{ marginTop: 16 }}>
-                <Input
-                  label="Reminder time"
-                  type="time"
-                  value={notifTime ?? '08:00'}
-                  onChange={async (e) => {
-                    setNotifTime(e.target.value)
-                    if (user) await updateProfile(user.uid, { notificationTime: e.target.value })
-                  }}
-                />
-              </div>
             )}
           </Card>
           </div>

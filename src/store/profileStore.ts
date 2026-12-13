@@ -68,8 +68,6 @@ export async function createInitialProfile(
     dailyGoalKcal: 1600,
     bmrKcal: 0,
     tdeeKcal: 0,
-    notificationEnabled: false,
-    notificationTime: null,
     onboardingComplete: false,
     createdAt: new Date(),
   }

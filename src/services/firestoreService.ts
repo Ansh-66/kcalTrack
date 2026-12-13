@@ -6,7 +6,6 @@ import {
   getDocs,
   query,
   orderBy,
-  limit,
   Timestamp,
 } from 'firebase/firestore'
 import { db } from '../firebase'
@@ -92,9 +91,10 @@ export async function updateMealInLog(
   return updated
 }
 
-export async function fetchRecentLogs(userId: string, days: number): Promise<DailyLog[]> {
+// Loads every daily log: one small document per day, needed for all-time cumulative stats
+export async function fetchAllLogs(userId: string): Promise<DailyLog[]> {
   const logsRef = collection(db, 'users', userId, 'logs')
-  const q = query(logsRef, orderBy('date', 'desc'), limit(days))
+  const q = query(logsRef, orderBy('date', 'desc'))
   const snap = await getDocs(q)
   return snap.docs.map((d) => {
     const data = d.data()
