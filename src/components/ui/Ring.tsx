@@ -42,7 +42,6 @@ export function Ring({ value, goal, size = 200, stroke = 16, className }: RingPr
   }, [pct])
 
   const dashOffset = circumference - animPct * circumference
-  const remaining = Math.max(0, goal - value)
   const isOver = value > goal
 
   const color = isOver ? 'var(--error)' : pct > 0.85 ? 'var(--warning)' : 'var(--primary)'
@@ -91,7 +90,7 @@ export function Ring({ value, goal, size = 200, stroke = 16, className }: RingPr
           className="tnum"
           style={{ fontSize: size * 0.14, fontWeight: 700, lineHeight: 1, color: 'var(--text)' }}
         >
-          {remaining.toLocaleString()}
+          {value.toLocaleString()}
         </div>
         <div style={{ fontSize: size * 0.065, color: 'var(--text-2)', textAlign: 'center', lineHeight: 1.2 }}>
           of {goal.toLocaleString()} kcal

@@ -44,7 +44,7 @@ export function DashboardPage() {
   const todayTotal = todayLog?.total ?? 0
 
   return (
-    <div className="page-in" style={{ paddingBottom: 120 }}>
+    <div className="page-in" style={{ paddingBottom: 'calc(120px + env(safe-area-inset-bottom, 0px))' }}>
       {isMobile && <MobileHeader title="Dashboard" subtitle="All-time progress" />}
 
       <div style={{ padding: isMobile ? '20px' : '0', maxWidth: 1040, margin: '0 auto' }}>
@@ -52,7 +52,7 @@ export function DashboardPage() {
 
         <div style={{
           display: 'grid',
-          gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)',
+          gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(3, 1fr)',
           gap: 12,
           marginBottom: 20,
         }}>
@@ -82,7 +82,7 @@ export function DashboardPage() {
 
         <div style={{
           display: 'grid',
-          gridTemplateColumns: isDesktop ? '1fr 1fr' : '1fr',
+          gridTemplateColumns: isDesktop ? '1fr 1fr' : 'minmax(0, 1fr)',
           gap: 16,
         }}>
           <ChartCard title="Weight Over Time" subtitle="All weigh-ins">

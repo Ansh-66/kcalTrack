@@ -31,7 +31,7 @@ export function AppShell({ children }: AppShellProps) {
   const displayName = profile?.name ?? user?.displayName?.split(' ')[0] ?? 'User'
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
+    <div className="full-height" style={{ background: 'var(--bg)' }}>
       {showSidebar && (
         <aside
           aria-label="Sidebar navigation"
@@ -147,10 +147,9 @@ export function AppShell({ children }: AppShellProps) {
       )}
 
       {/* Main content */}
-      <div style={{
+      <div className="full-height" style={{
         marginLeft: isDesktop ? 240 : isTablet ? 64 : 0,
         padding: showSidebar ? (isTablet ? '24px 24px 40px' : '32px 40px 40px') : 0,
-        minHeight: '100vh',
         display: 'flex', flexDirection: 'column',
         transition: 'margin-left 0.2s ease',
       }}>

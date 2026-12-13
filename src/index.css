@@ -78,6 +78,7 @@
 
 @layer base {
   html {
+    background: var(--bg);
     font-family: 'DM Sans', sans-serif;
     -webkit-text-size-adjust: 100%;
     scrollbar-color: var(--scroll-thumb) transparent;
@@ -156,6 +157,12 @@
   background-size: 800px 100%;
   animation: shimmer 1.4s infinite linear;
   border-radius: 8px;
+}
+
+/* Full-height layouts: 100vh for older browsers, dynamic viewport where supported */
+.full-height {
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .tnum {
