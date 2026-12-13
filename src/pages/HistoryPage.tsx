@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
 import { MobileHeader } from '../components/layout/MobileHeader'
 import { PageHeader } from '../components/layout/PageHeader'
@@ -11,6 +12,8 @@ import { DayDetailModal } from '../components/history/DayDetailModal'
 import { useProfileStore } from '../store/profileStore'
 import { useAllLogs } from '../hooks/useAllLogs'
 import { useViewport } from '../hooks/useViewport'
+import { useTodayKey } from '../hooks/useTodayKey'
+import { toDateKey } from '../utils/dateHelpers'
 
 type ViewMode = 'calendar' | 'list'
 
@@ -28,6 +31,9 @@ export function HistoryPage() {
   const profile = useProfileStore((s) => s.profile)
   const recentLogs = useAllLogs()
   const { isMobile, isDesktop } = useViewport()
+  const navigate = useNavigate()
+  const today = useTodayKey()
+  const minDate = profile ? toDateKey(profile.createdAt) : today
 
   const [view, setView] = useState<ViewMode>('calendar')
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
@@ -37,6 +43,10 @@ export function HistoryPage() {
 
   function handleSelectDate(date: string) {
     setSelectedDate(date)
+  }
+
+  function openOnHome(date: string) {
+    navigate(`/?date=${date}`)
   }
 
   const sheetTitle = selectedLog
@@ -87,6 +97,9 @@ export function HistoryPage() {
                 goal={goal}
                 selectedDate={selectedDate}
                 onSelectDate={handleSelectDate}
+                minDate={minDate}
+                maxDate={today}
+                onOpenEmpty={openOnHome}
               />
             ) : (
               <ListView
@@ -104,6 +117,7 @@ export function HistoryPage() {
                 log={selectedLog}
                 goal={goal}
                 onClose={() => setSelectedDate(null)}
+                onEdit={() => openOnHome(selectedLog.date)}
                 inline
               />
             </div>
@@ -122,6 +136,7 @@ export function HistoryPage() {
               log={selectedLog}
               goal={goal}
               onClose={() => setSelectedDate(null)}
+              onEdit={() => openOnHome(selectedLog.date)}
               inline
             />
           </div>

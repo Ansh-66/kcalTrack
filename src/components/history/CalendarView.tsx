@@ -10,6 +10,9 @@ interface Props {
   goal: number
   selectedDate: string | null
   onSelectDate: (date: string) => void
+  minDate: string
+  maxDate: string
+  onOpenEmpty: (date: string) => void
 }
 
 function statusColor(kcal: number, goal: number): string {
@@ -21,7 +24,7 @@ function statusColor(kcal: number, goal: number): string {
 
 const DAY_HEADERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
-export function CalendarView({ logs, goal, selectedDate, onSelectDate }: Props) {
+export function CalendarView({ logs, goal, selectedDate, onSelectDate, minDate, maxDate, onOpenEmpty }: Props) {
   const [viewMonth, setViewMonth] = useState(new Date())
 
   const logMap = new Map(logs.map((l) => [l.date, l]))
@@ -73,33 +76,41 @@ export function CalendarView({ logs, goal, selectedDate, onSelectDate }: Props) 
           const log = logMap.get(dateStr)
           const inMonth = isSameMonth(day, viewMonth)
           const isSelected = selectedDate === dateStr
-          const color = log ? statusColor(log.total, goal) : null
+          // Unlogged days inside the loggable range stay tappable so they can be backfilled
+          const inRange = dateStr >= minDate && dateStr <= maxDate
+          const tappable = inMonth && (!!log || inRange)
+          const color = log ? statusColor(log.total, goal) : 'var(--text-3)'
+
+          function handleClick() {
+            if (log) onSelectDate(dateStr)
+            else if (inRange) onOpenEmpty(dateStr)
+          }
 
           return (
             <button
               key={dateStr}
               type="button"
-              onClick={() => log && onSelectDate(dateStr)}
-              disabled={!log || !inMonth}
-              aria-label={`${format(day, 'MMMM d')}: ${log ? `${log.total} kcal` : 'no entry'}`}
+              onClick={handleClick}
+              disabled={!tappable}
+              aria-label={`${format(day, 'MMMM d')}: ${log ? `${log.total} kcal` : inRange ? 'not logged, add entries' : 'no entry'}`}
               aria-pressed={isSelected}
-              className={log && inMonth ? 'press' : ''}
+              className={tappable ? 'press' : ''}
               style={{
                 aspectRatio: '1',
                 minHeight: 44,
                 borderRadius: 10,
                 display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3,
-                background: isSelected ? 'var(--primary)' : log && inMonth ? 'var(--subtle-bg)' : 'transparent',
+                background: isSelected ? 'var(--primary)' : tappable ? 'var(--subtle-bg)' : 'transparent',
                 color: isSelected ? 'var(--text-on-primary)' : !inMonth ? 'var(--text-3)' : 'var(--text)',
-                border: isSelected ? 'none' : (log && inMonth) ? '1px solid var(--border-2)' : 'none',
-                cursor: (log && inMonth) ? 'pointer' : 'default',
+                border: isSelected ? 'none' : tappable ? '1px solid var(--border-2)' : 'none',
+                cursor: tappable ? 'pointer' : 'default',
                 transition: 'all 0.15s',
                 opacity: !inMonth ? 0.3 : 1,
               }}
             >
               <div className="tnum" style={{ fontSize: 13, fontWeight: 600 }}>{format(day, 'd')}</div>
-              {log && inMonth && (
-                <div style={{ width: 6, height: 6, borderRadius: 3, background: isSelected ? '#fff' : (color ?? 'var(--text-3)') }} />
+              {tappable && (
+                <div style={{ width: 6, height: 6, borderRadius: 3, background: isSelected ? '#fff' : color }} />
               )}
             </button>
           )
