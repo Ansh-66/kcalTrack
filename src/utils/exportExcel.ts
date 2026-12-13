@@ -1,6 +1,7 @@
 import ExcelJS from 'exceljs'
 import { saveAs } from 'file-saver'
 import type { DailyLog, WeightLog, UserProfile, MealKey } from '../types'
+import { todayKey } from './dateHelpers'
 
 export async function exportToExcel(
   logs: DailyLog[],
@@ -145,5 +146,5 @@ export async function exportToExcel(
   const blob = new Blob([buffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   })
-  saveAs(blob, `calorie_tracker_export_${new Date().toISOString().slice(0, 10)}.xlsx`)
+  saveAs(blob, `calorie_tracker_export_${todayKey()}.xlsx`)
 }

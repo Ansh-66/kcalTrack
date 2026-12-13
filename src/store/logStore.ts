@@ -10,7 +10,7 @@ import {
   saveCustomFood,
 } from '../services/firestoreService'
 import { calculateDeficit } from '../utils/deficit'
-import { todayString } from '../utils/dateHelpers'
+import { todayKey } from '../utils/dateHelpers'
 
 function emptyLog(date: string): DailyLog {
   return {
@@ -52,7 +52,7 @@ interface LogState {
 }
 
 export const useLogStore = create<LogState>((set, get) => ({
-  todayLog: emptyLog(todayString()),
+  todayLog: emptyLog(todayKey()),
   recentLogs: [],
   weightLogs: [],
   customFoods: [],
@@ -62,8 +62,8 @@ export const useLogStore = create<LogState>((set, get) => ({
   initLog: async (userId, profile) => {
     set({ loading: true, userId })
     try {
-      const existing = await fetchDailyLog(userId, todayString())
-      set({ todayLog: existing ?? emptyLog(todayString()) })
+      const existing = await fetchDailyLog(userId, todayKey())
+      set({ todayLog: existing ?? emptyLog(todayKey()) })
     } finally {
       set({ loading: false })
     }
@@ -128,7 +128,7 @@ export const useLogStore = create<LogState>((set, get) => ({
 
   clearLogs: () =>
     set({
-      todayLog: emptyLog(todayString()),
+      todayLog: emptyLog(todayKey()),
       recentLogs: [],
       weightLogs: [],
       customFoods: [],

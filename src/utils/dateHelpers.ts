@@ -1,7 +1,23 @@
-import { format, parseISO, isToday, isYesterday } from 'date-fns'
+import { format, parse, parseISO, isToday, isYesterday, isValid } from 'date-fns'
 
-export function todayString(): string {
-  return format(new Date(), 'yyyy-MM-dd')
+const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/
+
+// Local-timezone key: an entry at 00:30 IST belongs to that IST day, not the previous UTC day
+export function toDateKey(date: Date): string {
+  return format(date, 'yyyy-MM-dd')
+}
+
+export function todayKey(): string {
+  return toDateKey(new Date())
+}
+
+// A loggable date is a real calendar day between account creation and today (inclusive)
+export function isValidLogDate(key: string, createdAt: Date): boolean {
+  if (!DATE_KEY_RE.test(key)) return false
+  const parsed = parse(key, 'yyyy-MM-dd', new Date())
+  // Round-trip rejects overflow dates such as 2026-02-30
+  if (!isValid(parsed) || toDateKey(parsed) !== key) return false
+  return key >= toDateKey(createdAt) && key <= todayKey()
 }
 
 export function formatDateDisplay(dateStr: string): string {
