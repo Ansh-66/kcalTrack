@@ -35,10 +35,6 @@ export function formatDateFull(dateStr: string): string {
   return format(parseISO(dateStr), 'EEEE, MMMM d, yyyy')
 }
 
-export function formatHeaderDate(): string {
-  return format(new Date(), "'Today,' MMM d")
-}
-
 export function getDaysAgo(days: number): string {
   const date = new Date()
   date.setDate(date.getDate() - days)

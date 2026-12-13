@@ -1,4 +1,6 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { format, parseISO } from 'date-fns'
 import { MobileHeader } from '../components/layout/MobileHeader'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Ring } from '../components/ui/Ring'
@@ -15,13 +17,15 @@ import { MealSlot } from '../components/log/MealSlot'
 import { MealEntryModal } from '../components/log/MealEntryModal'
 import { DailySummaryBar } from '../components/log/DailySummaryBar'
 import { AdaptiveGoalBanner } from '../components/log/AdaptiveGoalBanner'
+import { DateNav } from '../components/log/DateNav'
 import { useAuthStore } from '../store/authStore'
 import { useProfileStore } from '../store/profileStore'
 import { useDailyLog } from '../hooks/useDailyLog'
 import { useWeightLog } from '../hooks/useWeightLog'
 import { useAdaptiveGoal } from '../hooks/useAdaptiveGoal'
 import { useViewport } from '../hooks/useViewport'
-import { formatHeaderDate, todayKey } from '../utils/dateHelpers'
+import { useTodayKey } from '../hooks/useTodayKey'
+import { isValidLogDate, toDateKey } from '../utils/dateHelpers'
 import { bmrFor, goalFor, itemsForMeal } from '../utils/dailyLog'
 import { MEAL_KEYS, type MealKey } from '../types'
 import type { FoodResult, LogItem } from '../types'
@@ -36,7 +40,13 @@ function greeting(): string {
 export function HomePage() {
   const user = useAuthStore((s) => s.user)
   const profile = useProfileStore((s) => s.profile)
-  const date = todayKey()
+  const today = useTodayKey()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const dateParam = searchParams.get('date')
+  const paramValid = dateParam !== null && profile !== null && isValidLogDate(dateParam, profile.createdAt)
+  const date = paramValid ? dateParam : today
+  const isToday = date === today
+  const minDate = profile ? toDateKey(profile.createdAt) : today
   const { log, addItem, removeItem } = useDailyLog(date)
   const { log: logWeight } = useWeightLog()
   const { suggestion, apply: applyAdaptiveGoal } = useAdaptiveGoal()
@@ -58,6 +68,17 @@ export function HomePage() {
   const bmrDeficit = bmr - consumed
   const goalDeficit = goal - consumed
   const firstName = profile?.name ?? user?.displayName?.split(' ')[0] ?? 'there'
+
+  // Future, pre-signup or malformed ?date= values fall back to today
+  useEffect(() => {
+    if (dateParam !== null && profile && !isValidLogDate(dateParam, profile.createdAt)) {
+      setSearchParams({}, { replace: true })
+    }
+  }, [dateParam, profile, setSearchParams])
+
+  const goToDate = useCallback((next: string) => {
+    setSearchParams(next === today ? {} : { date: next }, { replace: true })
+  }, [today, setSearchParams])
 
   const handleAddFood = useCallback((food: FoodResult) => {
     if (!activeMeal) return
@@ -94,7 +115,6 @@ export function HomePage() {
       {isMobile && (
         <MobileHeader
           title={`${greeting()}, ${firstName}!`}
-          subtitle={formatHeaderDate()}
           right={weightBtn}
         />
       )}
@@ -103,7 +123,6 @@ export function HomePage() {
         {!isMobile && (
           <PageHeader
             title={`${greeting()}, ${firstName}`}
-            subtitle={formatHeaderDate()}
             actions={
               <Button
                 variant="secondary"
@@ -116,7 +135,38 @@ export function HomePage() {
           />
         )}
 
-        {suggestion && !adaptiveDismissed && (
+        <div style={{ marginBottom: 12 }}>
+          <DateNav date={date} minDate={minDate} maxDate={today} onChange={goToDate} />
+        </div>
+
+        {!isToday && (
+          <div
+            role="status"
+            style={{
+              display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
+              padding: '0 14px', marginBottom: 16, borderRadius: 12,
+              background: 'color-mix(in oklab, var(--warning) 12%, transparent)',
+              border: '1px solid color-mix(in oklab, var(--warning) 40%, transparent)',
+              fontSize: 14, fontWeight: 500, color: 'var(--text)',
+            }}
+          >
+            <span>Editing {format(parseISO(date), 'EEE, MMM d')}</span>
+            <span aria-hidden="true" style={{ color: 'var(--text-2)' }}>·</span>
+            <button
+              type="button"
+              onClick={() => goToDate(today)}
+              className="press"
+              style={{
+                minHeight: 44, padding: '0 4px', background: 'none', border: 'none',
+                fontSize: 14, fontWeight: 600, color: 'var(--text)', textDecoration: 'underline', cursor: 'pointer',
+              }}
+            >
+              Back to today
+            </button>
+          </div>
+        )}
+
+        {isToday && suggestion && !adaptiveDismissed && (
           <AdaptiveGoalBanner
             suggestion={suggestion}
             onApply={applyAdaptiveGoal}
@@ -143,7 +193,7 @@ export function HomePage() {
           />
           <div style={{ flex: 1, width: '100%' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div style={{ fontSize: 13, color: 'var(--text-2)', fontWeight: 500 }}>Today's progress</div>
+              <div style={{ fontSize: 13, color: 'var(--text-2)', fontWeight: 500 }}>{isToday ? "Today's progress" : 'Progress'}</div>
               <div style={{ flex: 1 }} />
               <Badge color="var(--primary)" bg="var(--primary-50)">on track</Badge>
             </div>
