@@ -12,20 +12,19 @@ import { Sheet } from '../components/ui/Sheet'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { MealSlot } from '../components/log/MealSlot'
-import type { MealItem } from '../components/log/MealSlot'
 import { MealEntryModal } from '../components/log/MealEntryModal'
 import { DailySummaryBar } from '../components/log/DailySummaryBar'
 import { AdaptiveGoalBanner } from '../components/log/AdaptiveGoalBanner'
 import { useAuthStore } from '../store/authStore'
 import { useProfileStore } from '../store/profileStore'
-import { useLogStore } from '../store/logStore'
 import { useDailyLog } from '../hooks/useDailyLog'
 import { useWeightLog } from '../hooks/useWeightLog'
 import { useAdaptiveGoal } from '../hooks/useAdaptiveGoal'
 import { useViewport } from '../hooks/useViewport'
-import { formatHeaderDate } from '../utils/dateHelpers'
+import { formatHeaderDate, todayKey } from '../utils/dateHelpers'
+import { bmrFor, goalFor, itemsForMeal } from '../utils/dailyLog'
 import { MEAL_KEYS, type MealKey } from '../types'
-import type { FoodResult } from '../types'
+import type { FoodResult, LogItem } from '../types'
 
 function greeting(): string {
   const h = new Date().getHours()
@@ -34,48 +33,42 @@ function greeting(): string {
   return 'Good evening'
 }
 
-type LocalItems = Record<MealKey, MealItem[]>
-
-const EMPTY_LOCAL: LocalItems = {
-  coffee: [], breakfast: [], lunch: [], snacks: [], dinner: [], others: [],
-}
-
 export function HomePage() {
   const user = useAuthStore((s) => s.user)
   const profile = useProfileStore((s) => s.profile)
-  const { todayLog } = useLogStore()
-  const { setMeal } = useDailyLog()
+  const date = todayKey()
+  const { log, addItem, removeItem } = useDailyLog(date)
   const { log: logWeight } = useWeightLog()
   const { suggestion, apply: applyAdaptiveGoal } = useAdaptiveGoal()
   const { isMobile, isDesktop } = useViewport()
 
   const [activeMeal, setActiveMeal] = useState<MealKey | null>(null)
-  const [localItems, setLocalItems] = useState<LocalItems>(EMPTY_LOCAL)
   const [flashSlot, setFlashSlot] = useState<MealKey | null>(null)
   const [showWeightSheet, setShowWeightSheet] = useState(false)
   const [weightInput, setWeightInput] = useState('')
   const [weightLogging, setWeightLogging] = useState(false)
   const [adaptiveDismissed, setAdaptiveDismissed] = useState(false)
 
-  const goal = profile?.dailyGoalKcal ?? 2000
-  const consumed = todayLog?.total ?? 0
-  const bmrDeficit = (profile?.bmrKcal ?? 0) - consumed
+  const profileGoal = profile?.dailyGoalKcal ?? 2000
+  const profileBmr = profile?.bmrKcal ?? 0
+  // A day with a document uses its own goal snapshot; an unlogged day uses the current profile
+  const goal = log ? goalFor(log, profileGoal) : profileGoal
+  const bmr = log ? bmrFor(log, profileBmr) : profileBmr
+  const consumed = log?.total ?? 0
+  const bmrDeficit = bmr - consumed
   const goalDeficit = goal - consumed
   const firstName = profile?.name ?? user?.displayName?.split(' ')[0] ?? 'there'
 
   const handleAddFood = useCallback((food: FoodResult) => {
     if (!activeMeal) return
-    const item: MealItem = { id: `${Date.now()}-${Math.random()}`, name: food.name, kcal: food.kcal }
-    setLocalItems((prev) => ({ ...prev, [activeMeal]: [...prev[activeMeal], item] }))
+    const item: LogItem = { id: `${Date.now()}-${Math.random()}`, name: food.name, kcal: food.kcal }
+    void addItem(activeMeal, item)
     setFlashSlot(activeMeal)
     setTimeout(() => setFlashSlot(null), 900)
-  }, [activeMeal])
+  }, [activeMeal, addItem])
 
   function handleRemoveItem(mealKey: MealKey, id: string) {
-    const item = localItems[mealKey].find((i) => i.id === id)
-    if (!item) return
-    setLocalItems((prev) => ({ ...prev, [mealKey]: prev[mealKey].filter((i) => i.id !== id) }))
-    setMeal(mealKey, Math.max(0, (todayLog?.[mealKey] ?? 0) - item.kcal))
+    void removeItem(mealKey, id)
   }
 
   async function handleLogWeight() {
@@ -205,8 +198,8 @@ export function HomePage() {
             <MealSlot
               key={key}
               mealKey={key}
-              kcal={todayLog?.[key] ?? 0}
-              items={localItems[key]}
+              kcal={log?.[key] ?? 0}
+              items={itemsForMeal(log, key)}
               onAdd={() => setActiveMeal(key)}
               onRemove={(id) => handleRemoveItem(key, id)}
               flashing={flashSlot === key}

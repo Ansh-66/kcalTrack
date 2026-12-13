@@ -1,59 +1,44 @@
 import { create } from 'zustand'
-import type { DailyLog, WeightLog, CustomFood, MealKey } from '../types'
+import type { DailyLog, WeightLog, CustomFood, MealKey, LogItem, DayTargets } from '../types'
 import {
   fetchDailyLog,
   saveDailyLog,
-  fetchRecentLogs,
+  fetchAllLogs,
   saveWeightLog,
   fetchWeightLogs,
   fetchCustomFoods,
   saveCustomFood,
 } from '../services/firestoreService'
-import { calculateDeficit } from '../utils/deficit'
+import { applyMealItems, itemsForMeal, mergeLog } from '../utils/dailyLog'
 import { todayKey } from '../utils/dateHelpers'
 
-function emptyLog(date: string): DailyLog {
-  return {
-    date,
-    coffee: 0,
-    breakfast: 0,
-    lunch: 0,
-    snacks: 0,
-    dinner: 0,
-    others: 0,
-    total: 0,
-    deficitBMR: 0,
-    deficitMax: 0,
-    updatedAt: new Date(),
-  }
-}
-
-const MEAL_KEYS: MealKey[] = ['coffee', 'breakfast', 'lunch', 'snacks', 'dinner', 'others']
-
 interface LogState {
-  todayLog: DailyLog
-  recentLogs: DailyLog[]
+  // Every loaded day document, keyed by yyyy-MM-dd. No entry = not logged.
+  logs: Record<string, DailyLog>
+  allLoaded: boolean
   weightLogs: WeightLog[]
   customFoods: CustomFood[]
   loading: boolean
   userId: string | null
 
   initLog: (userId: string, profile: { bmrKcal: number; dailyGoalKcal: number }) => Promise<void>
-  updateMeal: (
+  loadAllLogs: () => Promise<void>
+  getOrLoadLog: (date: string) => Promise<DailyLog | null>
+  updateMealItems: (
+    date: string,
     meal: MealKey,
-    kcal: number,
-    profile: { bmrKcal: number; dailyGoalKcal: number }
+    update: (items: LogItem[]) => LogItem[],
+    profile: DayTargets
   ) => Promise<void>
   logWeight: (kg: number, date: string) => Promise<void>
-  fetchHistory: (days: number) => Promise<void>
   addCustomFood: (food: CustomFood) => Promise<void>
   fetchCustomFoods: () => Promise<void>
   clearLogs: () => void
 }
 
 export const useLogStore = create<LogState>((set, get) => ({
-  todayLog: emptyLog(todayKey()),
-  recentLogs: [],
+  logs: {},
+  allLoaded: false,
   weightLogs: [],
   customFoods: [],
   loading: false,
@@ -62,34 +47,52 @@ export const useLogStore = create<LogState>((set, get) => ({
   initLog: async (userId, profile) => {
     set({ loading: true, userId })
     try {
-      const existing = await fetchDailyLog(userId, todayKey())
-      set({ todayLog: existing ?? emptyLog(todayKey()) })
+      await get().getOrLoadLog(todayKey())
     } finally {
       set({ loading: false })
     }
 
     // Background fetch of history and weight
-    fetchRecentLogs(userId, 90).then((logs) => set({ recentLogs: logs })).catch(() => undefined)
+    get().loadAllLogs().catch(() => undefined)
     fetchWeightLogs(userId).then((logs) => set({ weightLogs: logs })).catch(() => undefined)
     fetchCustomFoods(userId).then((foods) => set({ customFoods: foods })).catch(() => undefined)
     void profile
   },
 
-  updateMeal: async (meal, kcal, profile) => {
-    const { todayLog, userId } = get()
+  loadAllLogs: async () => {
+    const { userId } = get()
     if (!userId) return
+    const fetched = await fetchAllLogs(userId)
+    const byDate = Object.fromEntries(fetched.map((l) => [l.date, l]))
+    // Days already in the store were loaded or edited this session and are at least as fresh
+    set((s) => ({ logs: { ...byDate, ...s.logs }, allLoaded: true }))
+  },
 
-    const updated: DailyLog = { ...todayLog, [meal]: kcal }
-    updated.total = MEAL_KEYS.reduce((sum, m) => sum + updated[m], 0)
-    updated.deficitBMR = calculateDeficit(profile.bmrKcal, updated.total)
-    updated.deficitMax = calculateDeficit(profile.dailyGoalKcal, updated.total)
+  getOrLoadLog: async (date) => {
+    const { userId, logs, allLoaded } = get()
+    if (logs[date]) return logs[date]
+    if (!userId || allLoaded) return null
+    const fetched = await fetchDailyLog(userId, date)
+    if (!fetched) return null
+    // Don't overwrite an edit made while the fetch was in flight
+    const current = get().logs[date]
+    if (current) return current
+    set((s) => ({ logs: mergeLog(s.logs, fetched) }))
+    return fetched
+  },
 
-    // Optimistic update
-    set({ todayLog: updated })
-    await saveDailyLog(userId, updated)
+  updateMealItems: async (date, meal, update, profile) => {
+    const { userId } = get()
+    if (!userId) return
+    // Load the existing day first so a write never replaces a document we haven't seen
+    if (!get().logs[date]) await get().getOrLoadLog(date)
 
-    // Refresh recent logs
-    fetchRecentLogs(userId, 90).then((logs) => set({ recentLogs: logs })).catch(() => undefined)
+    const base = get().logs[date]
+    const next = applyMealItems(base, date, meal, update(itemsForMeal(base, meal)), profile)
+
+    // Optimistic update; every consumer reads from `logs`, so stats refresh without a reload
+    set((s) => ({ logs: mergeLog(s.logs, next) }))
+    await saveDailyLog(userId, next)
   },
 
   logWeight: async (kg, date) => {
@@ -103,13 +106,6 @@ export const useLogStore = create<LogState>((set, get) => ({
       ),
     }))
     await saveWeightLog(userId, wl)
-  },
-
-  fetchHistory: async (days) => {
-    const { userId } = get()
-    if (!userId) return
-    const logs = await fetchRecentLogs(userId, days)
-    set({ recentLogs: logs })
   },
 
   addCustomFood: async (food) => {
@@ -128,8 +124,8 @@ export const useLogStore = create<LogState>((set, get) => ({
 
   clearLogs: () =>
     set({
-      todayLog: emptyLog(todayKey()),
-      recentLogs: [],
+      logs: {},
+      allLoaded: false,
       weightLogs: [],
       customFoods: [],
       userId: null,

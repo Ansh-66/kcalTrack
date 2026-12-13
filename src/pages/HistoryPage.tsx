@@ -9,7 +9,7 @@ import { CalendarView } from '../components/history/CalendarView'
 import { ListView } from '../components/history/ListView'
 import { DayDetailModal } from '../components/history/DayDetailModal'
 import { useProfileStore } from '../store/profileStore'
-import { useLogStore } from '../store/logStore'
+import { useAllLogs } from '../hooks/useAllLogs'
 import { useViewport } from '../hooks/useViewport'
 
 type ViewMode = 'calendar' | 'list'
@@ -26,7 +26,7 @@ const VIEW_OPTIONS_LABELED = [
 
 export function HistoryPage() {
   const profile = useProfileStore((s) => s.profile)
-  const { recentLogs } = useLogStore()
+  const recentLogs = useAllLogs()
   const { isMobile, isDesktop } = useViewport()
 
   const [view, setView] = useState<ViewMode>('calendar')

@@ -14,6 +14,7 @@ import { useLogStore } from '../store/logStore'
 import { useAuth } from '../hooks/useAuth'
 import { useNotifications } from '../hooks/useNotifications'
 import { useViewport } from '../hooks/useViewport'
+import { useAllLogs } from '../hooks/useAllLogs'
 import { exportToExcel } from '../utils/exportExcel'
 import { computeTargets } from '../utils/targets'
 import type { ActivityLevel } from '../types'
@@ -30,7 +31,8 @@ export function SettingsPage() {
   const user = useAuthStore((s) => s.user)
   const profile = useProfileStore((s) => s.profile)
   const { updateProfile } = useProfileStore()
-  const { clearLogs, recentLogs, weightLogs } = useLogStore()
+  const { clearLogs, weightLogs } = useLogStore()
+  const allLogs = useAllLogs()
   const { signOut } = useAuth()
   const { enableNotifications, disableNotifications } = useNotifications()
   const { isMobile, isDesktop } = useViewport()
@@ -123,7 +125,7 @@ export function SettingsPage() {
     if (!profile) return
     setExporting(true)
     try {
-      await exportToExcel(recentLogs, weightLogs, profile)
+      await exportToExcel(allLogs, weightLogs, profile)
     } finally {
       setExporting(false)
     }

@@ -12,11 +12,15 @@ import { WeeklyPatternChart } from '../components/charts/WeeklyPatternChart'
 import { useProfileStore } from '../store/profileStore'
 import { useLogStore } from '../store/logStore'
 import { useViewport } from '../hooks/useViewport'
+import { useAllLogs } from '../hooks/useAllLogs'
+import { todayKey } from '../utils/dateHelpers'
 import { kcalToKg } from '../utils/deficit'
 
 export function DashboardPage() {
   const profile = useProfileStore((s) => s.profile)
-  const { todayLog, recentLogs, weightLogs } = useLogStore()
+  const todayLog = useLogStore((s) => s.logs[todayKey()])
+  const weightLogs = useLogStore((s) => s.weightLogs)
+  const recentLogs = useAllLogs()
   const { isMobile, isDesktop } = useViewport()
 
   const goal = profile?.dailyGoalKcal ?? 2000
