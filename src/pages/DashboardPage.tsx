@@ -45,10 +45,10 @@ export function DashboardPage() {
 
   return (
     <div className="page-in" style={{ paddingBottom: 120 }}>
-      {isMobile && <MobileHeader title="Dashboard" subtitle="Last 30 days" />}
+      {isMobile && <MobileHeader title="Dashboard" subtitle="All-time progress" />}
 
       <div style={{ padding: isMobile ? '20px' : '0', maxWidth: 1040, margin: '0 auto' }}>
-        {!isMobile && <PageHeader title="Dashboard" subtitle="Your last 30 days at a glance" />}
+        {!isMobile && <PageHeader title="Dashboard" subtitle="Your all-time progress at a glance" />}
 
         <div style={{
           display: 'grid',
@@ -85,15 +85,15 @@ export function DashboardPage() {
           gridTemplateColumns: isDesktop ? '1fr 1fr' : '1fr',
           gap: 16,
         }}>
-          <ChartCard title="Weight Over Time" subtitle="Last 30 days">
+          <ChartCard title="Weight Over Time" subtitle="All weigh-ins">
             <WeightChart logs={weightLogs} targetKg={targetKg} />
           </ChartCard>
 
-          <ChartCard title="Daily Calories" subtitle={`Goal: ${goal.toLocaleString()} kcal`}>
+          <ChartCard title="Daily Calories" subtitle={`Last 30 logged days · Goal: ${goal.toLocaleString()} kcal`}>
             <DailyCalorieChart logs={allLogs} goal={goal} />
           </ChartCard>
 
-          <ChartCard title="Cumulative Deficit" subtitle="Kcal below BMR over time">
+          <ChartCard title="Cumulative Deficit" subtitle="All-time kcal below BMR">
             <CumulativeDeficitChart logs={allLogs} targetDeficitKcal={targetDeficitKcal} profileBmrKcal={profileBmr} />
           </ChartCard>
 
@@ -104,7 +104,7 @@ export function DashboardPage() {
             }
           </ChartCard>
 
-          <ChartCard title="Weekly Pattern" subtitle="Average kcal by day" wide>
+          <ChartCard title="Weekly Pattern" subtitle="Average kcal by weekday, all time" wide>
             <WeeklyPatternChart logs={allLogs} />
           </ChartCard>
         </div>

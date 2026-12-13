@@ -58,7 +58,7 @@ export function HistoryPage() {
       {isMobile && (
         <MobileHeader
           title="History"
-          subtitle="Last 30 days"
+          subtitle="All logged days"
           right={
             <Segmented
               value={view}
