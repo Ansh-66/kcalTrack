@@ -19,8 +19,6 @@ export interface UserProfile {
   dailyGoalKcal: number
   bmrKcal: number
   tdeeKcal: number
-  notificationEnabled: boolean
-  notificationTime: string | null
   onboardingComplete: boolean
   createdAt: Date
 }

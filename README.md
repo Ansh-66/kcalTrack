@@ -10,9 +10,7 @@ A mobile-first PWA calorie tracker with a South Indian food database, Google aut
 3. Create **Firestore Database** (start in production mode)
 4. Add **Firestore Security Rules** from `firestore.rules`
 5. Enable **Firebase Hosting**
-6. Enable **Firebase Cloud Messaging** (for push notifications)
-7. Get your VAPID key from Project Settings → Cloud Messaging
-8. Copy config values to `.env` (see `.env.example`)
+6. Copy config values to `.env` (see `.env.example`)
 
 ### 2. Nutritionix API
 1. Sign up at https://developer.nutritionix.com (free tier: 500 req/day)
@@ -50,7 +48,7 @@ firebase deploy
 ## Features
 
 - Google sign-in
-- 4-step onboarding (BMR/TDEE calculation)
+- 3-step onboarding (BMR/TDEE calculation)
 - Daily calorie logging by meal (coffee, breakfast, lunch, snacks, dinner, others)
 - 94-item South Indian food database (IFCT2017 sources)
 - Hybrid food search: custom → South Indian DB → Nutritionix
@@ -59,6 +57,5 @@ firebase deploy
 - 5 charts: weight trend, daily calories, cumulative deficit, meal breakdown, weekly pattern
 - Calendar and list history views
 - Excel export (3 sheets: summary, daily logs, weight logs)
-- Daily reminder push notifications
 - Full offline support via Firestore persistence
 - Installable PWA

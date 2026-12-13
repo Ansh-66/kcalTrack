@@ -22,7 +22,7 @@ Recharts · ExcelJS · Zustand · `vite-plugin-pwa`
 
 ---
 
-## 2. Onboarding — 4-Step Guided Setup
+## 2. Onboarding — 3-Step Guided Setup
 
 A one-time wizard (with animated step transitions and a progress bar) that builds the
 user's profile and calorie plan.
@@ -41,10 +41,6 @@ Three selectable methods, with a live-updating daily target and BMR/TDEE readout
 - **BMR** — basal rate minus deficit.
 - **TDEE** — activity-adjusted (recommended).
 - **Custom** — user enters their own daily kcal.
-
-**Step 4 — Notifications**
-Opt-in daily reminder with a configurable time; requests browser notification permission
-on finish.
 
 On completion, the full profile is written to Firestore and the daily log is initialized.
 
@@ -162,37 +158,26 @@ One-click export (from Settings) to a formatted `.xlsx` workbook via ExcelJS, sa
 
 ---
 
-## 9. Notifications
-
-- Opt-in **daily reminder** at a user-chosen time, configurable in Settings and during
-  onboarding.
-- Uses the browser Notification permission flow; gracefully handles a blocked/denied
-  permission (toggle won't switch on).
-- Service worker for push is present (`public/sw-push.js`).
-
----
-
-## 10. Settings
+## 9. Settings
 
 Sectioned settings page (with a sticky section-nav on desktop):
 
 - **Profile** — view/edit name, current & target weight, height, and activity level
   (recalculates targets).
-- **Notifications** — enable/disable daily reminder and set the reminder time.
 - **Export** — Export-to-Excel action.
 - **Appearance** — light/dark theme toggle.
 - **Account** — user identity (avatar initial, name, email) and Sign Out.
 
 ---
 
-## 11. Theming
+## 10. Theming
 
 - **Light / dark mode** toggle, driven by CSS custom properties and a `themechange`
   event; the whole UI (including charts) adapts to theme tokens.
 
 ---
 
-## 12. Responsive, Mobile-First Design
+## 11. Responsive, Mobile-First Design
 
 - Fully responsive across **mobile / tablet / desktop** via a `useViewport` hook.
 - **Mobile:** bottom navigation bar, mobile headers, bottom sheets for modals.
@@ -201,7 +186,7 @@ Sectioned settings page (with a sticky section-nav on desktop):
 
 ---
 
-## 13. Offline Support & PWA
+## 12. Offline Support & PWA
 
 - **Firestore offline persistence** enabled (`enableIndexedDbPersistence`) — users can
   log meals without a connection; data syncs when back online. Handles the
@@ -211,13 +196,13 @@ Sectioned settings page (with a sticky section-nav on desktop):
 
 ---
 
-## 14. Data Model (Firestore)
+## 13. Data Model (Firestore)
 
 Per-user document tree under `users/{uid}`:
 
 | Collection / Doc | Contents |
 |---|---|
-| `users/{uid}` | `UserProfile` — identity, body metrics, goal, activity, calorie method, BMR/TDEE, daily goal, notification prefs, onboarding flag |
+| `users/{uid}` | `UserProfile` — identity, body metrics, goal, activity, calorie method, BMR/TDEE, daily goal, onboarding flag |
 | `users/{uid}/logs/{date}` | `DailyLog` — per-meal kcal, total, `deficitBMR`, `deficitMax`, `updatedAt` |
 | `users/{uid}/weight_logs/{date}` | `WeightLog` — date, weight (kg) |
 | `users/{uid}/custom_foods/{id}` | `CustomFood` — user-saved food (name, kcal, serving, category) |
@@ -227,12 +212,12 @@ Per-user document tree under `users/{uid}`:
 
 ---
 
-## 15. Feature Summary
+## 14. Feature Summary
 
 | Area | Highlights |
 |---|---|
 | Auth | Google OAuth, route guards |
-| Onboarding | 4-step wizard, BMR/TDEE/custom calorie plan |
+| Onboarding | 3-step wizard, BMR/TDEE/custom calorie plan |
 | Logging | 6 meal slots, calorie ring, dual deficit, quick weight log |
 | Food search | 3 free layers: My Foods → Indian DB (229 IFCT/NIN entries) → Open Food Facts |
 | My Foods | Save manual entries as reusable custom foods |
@@ -240,8 +225,7 @@ Per-user document tree under `users/{uid}`:
 | History | Calendar & list views, day detail |
 | Weight | Per-day logging, trend chart |
 | Export | 3-sheet formatted Excel workbook |
-| Notifications | Opt-in daily reminder at chosen time |
-| Settings | Profile, notifications, export, theme, account |
+| Settings | Profile, export, theme, account |
 | Theming | Light / dark mode |
 | Responsive | Mobile / tablet / desktop layouts |
 | Offline / PWA | Firestore persistence + installable PWA |
