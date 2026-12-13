@@ -5,16 +5,14 @@ import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Icon } from '../components/ui/Icon'
-import { Toggle } from '../components/ui/Toggle'
 import { CountUp } from '../components/ui/CountUp'
 import { useAuthStore } from '../store/authStore'
 import { useProfileStore } from '../store/profileStore'
 import { useLogStore } from '../store/logStore'
-import { useNotifications } from '../hooks/useNotifications'
 import { calculateBMR, calculateTDEE } from '../utils/bmr'
 import type { ActivityLevel, CalorieMethod, UserProfile } from '../types'
 
-const TOTAL_STEPS = 4
+const TOTAL_STEPS = 3
 
 type PaceId = 'gradual' | 'aggressive' | 'custom'
 type GenderId = 'male' | 'female'
@@ -307,55 +305,6 @@ function Step3({ bmr, tdee, goalKcal, deficit, displayKcal, calorieMethod, custo
   )
 }
 
-// ─── Step 4 ───────────────────────────────────────────────────────────────────
-
-interface Step4Props {
-  notifEnabled: boolean
-  notifTime: string
-  onToggle: (enabled: boolean) => void
-  onTimeChange: (time: string) => void
-}
-
-function Step4({ notifEnabled, notifTime, onToggle, onTimeChange }: Step4Props) {
-  return (
-    <>
-      <StepTitle title="Notifications" subtitle="Daily reminders keep the habit easy." />
-      <Card padding={20}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--primary-50)', color: 'var(--primary)', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-            <Icon name="bell" size={20} />
-          </div>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 600, fontSize: 15 }}>Daily reminder</div>
-            <div style={{ fontSize: 13, color: 'var(--text-2)' }}>We'll nudge you to log dinner</div>
-          </div>
-          <Toggle checked={notifEnabled} onChange={onToggle} aria-label="Toggle daily reminder" />
-        </div>
-
-        {notifEnabled && (
-          <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border-2)' }}>
-            <Input
-              label="Reminder time"
-              type="time"
-              value={notifTime}
-              onChange={(e) => onTimeChange(e.target.value)}
-            />
-          </div>
-        )}
-      </Card>
-
-      <div style={{
-        marginTop: 16, padding: 14, borderRadius: 12,
-        background: 'var(--accent-50)', border: '1px solid color-mix(in oklab, var(--accent) 20%, white)',
-        fontSize: 13, color: 'var(--text)',
-      }}>
-        <strong style={{ color: 'var(--accent)' }}>Tip —</strong>{' '}
-        Log your meals within a few hours; memory fades fast.
-      </div>
-    </>
-  )
-}
-
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export function OnboardingPage() {
@@ -363,7 +312,6 @@ export function OnboardingPage() {
   const user = useAuthStore((s) => s.user)
   const { updateProfile } = useProfileStore()
   const { initLog } = useLogStore()
-  const { enableNotifications } = useNotifications()
 
   const [step, setStep] = useState(0)
   const [dir, setDir] = useState(1)
@@ -382,9 +330,6 @@ export function OnboardingPage() {
 
   const [calorieMethod, setCalorieMethod] = useState<CalorieMethod>('tdee')
   const [customKcal, setCustomKcal] = useState('')
-
-  const [notifEnabled, setNotifEnabled] = useState(false)
-  const [notifTime, setNotifTime] = useState('08:00')
 
   const bmr = useMemo(() => calculateBMR(
     Number(basic.currentWeightKg),
@@ -429,8 +374,6 @@ export function OnboardingPage() {
     if (!user) return
     setLoading(true)
     try {
-      if (notifEnabled) await enableNotifications()
-
       const profile: Partial<UserProfile> = {
         name: basic.name.trim(),
         age: Number(basic.age),
@@ -444,8 +387,6 @@ export function OnboardingPage() {
         dailyGoalKcal: displayKcal,
         bmrKcal: Math.round(bmr),
         tdeeKcal: Math.round(tdee),
-        notificationEnabled: notifEnabled,
-        notificationTime: notifTime,
         onboardingComplete: true,
       }
 
@@ -523,14 +464,6 @@ export function OnboardingPage() {
               calorieMethod={calorieMethod}
               customKcal={customKcal}
               onMethodChange={handleMethodChange}
-            />
-          )}
-          {step === 3 && (
-            <Step4
-              notifEnabled={notifEnabled}
-              notifTime={notifTime}
-              onToggle={setNotifEnabled}
-              onTimeChange={setNotifTime}
             />
           )}
         </div>
