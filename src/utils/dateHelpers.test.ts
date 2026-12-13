@@ -130,19 +130,34 @@ describe('backfillMinDate', () => {
     expect(backfillMinDate(new Date('nope'), ['2026-11-20'], [])).toBe('2026-11-20')
   })
 
-  it('test_backfillMinDate_createdAt_later_than_earliest_log_uses_log', () => {
-    const createdAt = new Date('2026-12-10T10:00:00+05:30') // e.g. profile fell back to "now"
-    expect(backfillMinDate(createdAt, ['2026-11-15', '2026-12-11'], ['2026-11-18'])).toBe('2026-11-15')
+  it('test_backfillMinDate_account_created_today_no_data_allows_30_days_back', () => {
+    const createdAt = new Date('2026-12-13T08:00:00+05:30')
+    expect(backfillMinDate(createdAt, [], [])).toBe('2026-11-13')
   })
 
-  it('test_backfillMinDate_weight_earlier_than_logs_uses_weight', () => {
-    const createdAt = new Date('2026-11-10T10:00:00+05:30')
+  it('test_backfillMinDate_log_older_than_signup_window_uses_log', () => {
+    const createdAt = new Date('2026-12-10T10:00:00+05:30') // e.g. profile fell back to "now"
+    expect(backfillMinDate(createdAt, ['2026-10-15', '2026-12-11'], ['2026-11-18'])).toBe('2026-10-15')
+  })
+
+  it('test_backfillMinDate_weight_older_than_logs_and_signup_window_uses_weight', () => {
+    const createdAt = new Date('2026-12-05T10:00:00+05:30')
     expect(backfillMinDate(createdAt, ['2026-11-12'], ['2026-11-02'])).toBe('2026-11-02')
   })
 
-  it('test_backfillMinDate_createdAt_earliest_uses_createdAt', () => {
+  it('test_backfillMinDate_signup_window_earliest_uses_createdAt_minus_30_days', () => {
     const createdAt = new Date('2026-10-01T10:00:00+05:30')
-    expect(backfillMinDate(createdAt, ['2026-11-12'], ['2026-11-02'])).toBe('2026-10-01')
+    expect(backfillMinDate(createdAt, ['2026-11-12'], ['2026-11-02'])).toBe('2026-09-01')
+  })
+
+  it('test_backfillMinDate_log_exactly_on_window_start_returns_that_day', () => {
+    const createdAt = new Date('2026-12-01T10:00:00+05:30')
+    expect(backfillMinDate(createdAt, ['2026-11-01'], [])).toBe('2026-11-01')
+  })
+
+  it('test_backfillMinDate_createdAt_just_after_ist_midnight_uses_local_day', () => {
+    // 00:30 IST on Dec 1 is still Nov 30 in UTC; the window counts from the local day
+    expect(backfillMinDate(new Date('2026-11-30T19:00:00Z'), [], [])).toBe('2026-11-01')
   })
 
   it('test_backfillMinDate_no_data_returns_365_days_back', () => {
