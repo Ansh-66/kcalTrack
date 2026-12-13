@@ -15,6 +15,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useNotifications } from '../hooks/useNotifications'
 import { useViewport } from '../hooks/useViewport'
 import { exportToExcel } from '../utils/exportExcel'
+import { computeTargets } from '../utils/targets'
 import type { ActivityLevel } from '../types'
 
 const ACTIVITIES: { id: ActivityLevel; label: string }[] = [
@@ -63,15 +64,29 @@ export function SettingsPage() {
   }
 
   async function handleSaveProfile() {
-    if (!user) return
+    if (!user || !profile) return
     setSaving(true)
     try {
+      // Recompute targets so an edit to weight/height/activity moves the calorie goal
+      const targets = computeTargets({
+        currentWeightKg: Number(currentWeight),
+        heightCm: Number(height),
+        age: profile.age,
+        gender: profile.gender,
+        activityLevel: activity,
+        goalPace: profile.goalPace,
+        calorieMethod: profile.calorieMethod,
+        currentGoalKcal: profile.dailyGoalKcal,
+      })
       await updateProfile(user.uid, {
         name,
         currentWeightKg: Number(currentWeight),
         targetWeightKg: Number(targetWeight),
         heightCm: Number(height),
         activityLevel: activity,
+        bmrKcal: targets.bmrKcal,
+        tdeeKcal: targets.tdeeKcal,
+        dailyGoalKcal: targets.dailyGoalKcal,
       })
       setSaved(true)
       setEditing(false)
